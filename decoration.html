@@ -315,6 +315,14 @@ body.view-settings .app {
 .import-msg.err { color: #c62828; }
 .import-msg.ok { color: #2e7d32; }
 .import-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+/* 粘贴文本框：允许纵向拖动调节高度 */
+#importText { width: 100%; }
+#importText::part(input) {
+  resize: vertical;
+  overflow: auto;
+  min-height: 96px;
+  max-height: 60vh;
+}
 
 /* ========== 快捷结束时间 chips 行（选择开始时间后自动展开） ========== */
 .quick-end-row {
@@ -373,6 +381,325 @@ body.view-settings .app {
   color: rgb(var(--mdui-color-on-surface-variant));
   text-align: center;
   padding: 20px 0;
+}
+
+/* ========== 分天管理（从 branch.html 移植） ========== */
+.subject-picker {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.subject-picker::part(label) { color: rgb(var(--mdui-color-on-surface)); }
+.subject-dropdown {
+  /* fixed 浮出滚动容器：相对视口定位，不受 #examDays / .plan-page-content 的 overflow 裁切 */
+  position: fixed;
+  left: var(--dd-left, 0);
+  top: var(--dd-top, 0);
+  width: var(--dd-width, 280px);
+  z-index: 999997;
+  display: none;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 16px;
+  background: rgb(var(--mdui-color-surface-container-high));
+  box-shadow: 0 8px 24px rgba(0,0,0,.24);
+}
+.subject-dropdown.open { display: block; }
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.subject-grid-button {
+  min-height: 44px;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 12px;
+  background: rgb(var(--mdui-color-surface-container));
+  color: rgb(var(--mdui-color-on-surface));
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .12s, background .12s, border-color .12s;
+}
+.subject-grid-button:hover {
+  background: rgb(var(--mdui-color-surface-container-high));
+  border-color: rgb(var(--mdui-color-primary));
+}
+.subject-grid-button:active { transform: scale(.96); }
+.subject-grid-button.selected {
+  color: rgb(var(--mdui-color-on-primary));
+  background: rgb(var(--mdui-color-primary));
+  border-color: rgb(var(--mdui-color-primary));
+}
+.subject-grid-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+#examDays {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.exam-day-column {
+  flex: 0 0 min(300px, calc(100vw - 72px));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.exam-day-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgb(var(--mdui-color-surface-container-low));
+}
+.exam-day-label {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.exam-day-header mdui-text-field { flex: 1; min-width: 0; }
+/* 超过 3 个科目时才限高并纵向滚动；否则高度随内容变化 */
+.day-subject-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 48px;
+}
+.day-subject-list.scrollable {
+  max-height: 228px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.day-empty {
+  padding: 14px 10px;
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container-low));
+}
+.exam-subject-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container));
+}
+.exam-subject-info { flex: 1; min-width: 0; }
+.exam-subject-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.exam-subject-time {
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+.day-subject-editor {
+  display: none;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container-low));
+}
+.day-subject-editor.open { display: block; }
+.day-subject-form {
+  position: relative;
+  z-index: 10;
+  margin: 0 0 10px;
+}
+.day-subject-form .subject-picker { width: 100%; }
+.day-time-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.day-time-row mdui-text-field { width: 100%; min-width: 0; }
+.day-editor-actions { display: flex; gap: 8px; margin-top: 10px; }
+.day-editor-actions mdui-button { flex: 1; min-width: 0; }
+.day-add-subject { width: 100%; margin-top: 10px; }
+.day-add-subject.is-hidden { display: none !important; }
+.add-exam-day-column {
+  flex: 0 0 170px;
+  margin-top: 14px;
+}
+
+/* ========== 按天卡片组：日期卡在前，科目小卡层叠在后 ==========
+   视觉参照 AstroBox 创作者主页「合集」的卡片堆叠：卡片错层、轻微旋转、
+   悬停/激活时向后展开；动画只改 transform / opacity，避免逐帧重绘。 */
+.exam-day-stack {
+  flex: 0 0 min(300px, calc(100vw - 72px));
+  position: relative;
+  height: 268px;
+  min-width: 0;
+  perspective: 900px;
+}
+.stack-deck { position: absolute; inset: 0; }
+.stack-subject-layer { position: absolute; inset: 0; }
+.stack-subject-card {
+  position: absolute;
+  top: calc(2px + var(--i, 0) * 15px);
+  left: calc(8px + var(--i, 0) * 6px);
+  right: calc(36px - var(--i, 0) * 12px);
+  height: 78px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container));
+  color: rgb(var(--mdui-color-on-surface));
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  transform: translate3d(calc(var(--i, 0) * 3px), 0, 0) rotate(calc(var(--i, 0) * .7deg));
+  transition: transform 280ms cubic-bezier(.22, 1, .36, 1), box-shadow 200ms;
+}
+.exam-day-stack:hover .stack-subject-card {
+  transform: translate3d(calc(var(--i, 0) * 6px), calc(var(--i, 0) * -5px), 0)
+             rotate(calc(var(--i, 0) * 1.2deg));
+}
+.exam-day-stack.drawer-active .stack-subject-card {
+  transform: translate3d(calc(var(--i, 0) * 10px), calc(var(--i, 0) * -8px), 0)
+             rotate(calc(var(--i, 0) * 1.6deg));
+}
+.exam-day-stack.drawer-active .stack-subject-card.highlight {
+  z-index: 70 !important;
+  transform: translate3d(0, -14px, 0) scale(1.03);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+}
+.stack-subject-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .14); }
+.stack-subject-badge {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  background: rgb(var(--mdui-color-primary-container));
+  color: rgb(var(--mdui-color-on-primary-container));
+}
+.stack-subject-info { flex: 1; min-width: 0; display: block; }
+.stack-subject-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stack-subject-time {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+.stack-front-card {
+  position: absolute;
+  left: 0; right: 44px; top: 72px; bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 20px;
+  background: rgb(var(--mdui-color-surface-container-low));
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .10);
+}
+.stack-front-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stack-front-title { font-size: 14px; font-weight: 600; }
+.stack-front-card mdui-text-field { width: 100%; min-width: 0; }
+.stack-front-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stack-count { font-size: 12px; color: rgb(var(--mdui-color-on-surface-variant)); }
+.stack-view-btn { flex: 1 1 auto; min-width: 0; }
+.stack-front-card .day-add-subject { width: 100%; margin-top: 0; }
+
+/* 点击科目小卡后拉开的侧边栏（与计划页同层，不遮挡 dialog / snackbar） */
+.day-drawer-scrim {
+  position: absolute; inset: 0; z-index: 8;
+  background: rgba(0, 0, 0, .32);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms cubic-bezier(.22, 1, .36, 1);
+}
+.day-drawer-scrim.open { opacity: 1; pointer-events: auto; }
+.day-drawer {
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 9;
+  width: min(380px, 92vw);
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--mdui-color-surface));
+  box-shadow: -12px 0 32px rgba(0, 0, 0, .18);
+  transform: translate3d(100%, 0, 0);
+  transition: transform 300ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+.day-drawer.open { transform: translate3d(0, 0, 0); pointer-events: auto; }
+.day-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 16px 12px;
+  border-bottom: 1px solid rgb(var(--mdui-color-outline-variant));
+}
+.day-drawer-title { font-size: 18px; font-weight: 600; }
+.day-drawer-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+.day-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.day-drawer-body .day-subject-editor { margin-top: 12px; }
+.drawer-subject {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgb(var(--mdui-color-surface-container-low));
+  transition: border-color 180ms, background 180ms;
+}
+.drawer-subject.highlight {
+  border-color: rgb(var(--mdui-color-primary));
+  background: rgb(var(--mdui-color-surface-container));
+}
+.drawer-subject-info { flex: 1; min-width: 0; }
+.drawer-subject-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.drawer-subject-time {
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack-subject-card, .day-drawer, .day-drawer-scrim { transition-duration: .01ms !important; }
 }
 
 /* 考试条目 */
@@ -473,6 +800,8 @@ body.view-settings .app {
   flex: 0 0 auto;
   min-height: 100%;
 }
+/* 列容器竖屏不参与布局，保持与原版完全相同的单栏结构 */
+.plan-column { display: contents; }
 
 /* ========== 焦点模式（点击放大） ========== */
 .focus-overlay {
@@ -665,19 +994,23 @@ body.view-settings .app {
   margin-top: 2px;
 }
 
-/* 关闭按钮 */
-.focus-close {
+/* 返回 / 全屏按钮组：并行放在左上角 */
+.focus-nav-group {
   position: fixed;
   top: 20px;
   left: 20px;
   z-index: 999995;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   opacity: 0;
   transform: scale(.85);
+  transform-origin: left center;
   visibility: hidden;
   pointer-events: none;
   transition: opacity .25s, transform .25s, visibility 0s linear .25s;
 }
-.focus-overlay.active ~ .focus-close.active {
+.focus-overlay.active ~ .focus-nav-group.active {
   opacity: 1;
   transform: scale(1);
   visibility: visible;
@@ -763,6 +1096,77 @@ body.view-settings .app {
   .home-card .status { font-size: 15px; margin-top: 14px; }
 }
 
+/* =========================================================
+   横屏宽屏：计划管理页信息密度优化（仅本副本启用）
+   - 页面级两栏：左侧「添加考试（按天管理）」，右侧「导入考试日程」+「考试列表」
+   - 按天管理内部改用自适应多列网格：一屏可见更多考试日，不再只能横向拖动
+   - 单个考试日的科目列表阈值放宽，宽屏一次显示约 6 条再滚动
+   - 竖屏 / 窄屏完全沿用原版布局
+   ========================================================= */
+@media (orientation: landscape) and (min-width: 900px) {
+  /* 外层整页不再滚动，滚动交给左右两列各自处理 */
+  .plan-page-content { padding: 24px 30px 20px; overflow: hidden; }
+  .plan-inner {
+    max-width: min(1680px, calc(100vw - 60px));
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(340px, 0.9fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 14px 18px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .plan-inner > .plan-header { grid-column: 1 / -1; }
+
+  /* 两栏之间加分隔线；只有内容确实超高时才给出纵向滚动条 */
+  .plan-column {
+    display: block;
+    min-height: 0;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .plan-column.column-scrollable { overflow-y: auto; padding-right: 6px; }
+  .plan-left {
+    grid-column: 1; grid-row: 2;
+    padding-right: 16px;
+    border-right: 1px solid rgb(var(--mdui-color-outline-variant));
+  }
+  .plan-left.column-scrollable { padding-right: 22px; }
+  .plan-right { grid-column: 2; grid-row: 2; }
+
+  #examDays {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    align-items: start;
+    gap: 16px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .exam-day-column {
+    flex: initial;
+    width: auto;
+    margin-top: 0;
+    gap: 10px;
+  }
+  .exam-day-stack {
+    flex: initial;
+    width: auto;
+    height: 268px;
+  }
+  .exam-day-header { padding: 14px; }
+  .exam-subject-card { padding: 14px; }
+  .exam-subject-name { font-size: 15px; }
+  .exam-subject-time { font-size: 13px; }
+  .day-subject-list.scrollable { max-height: 480px; }
+  .add-exam-day-column {
+    flex: initial;
+    width: 100%;
+    min-height: 96px;
+    margin-top: 0;
+  }
+}
+
 @media (max-width: 480px) {
   body { padding: 116px 12px 80px; }
   .card { padding: 22px 18px 18px; }
@@ -777,11 +1181,11 @@ body.view-settings .app {
   .focus-pip-clock { font-size: 17px; }
   .focus-pip-cd { font-size: 13px; }
   .focus-pip-name { font-size: 12px; max-width: 130px; }
-  .focus-close { top: 14px; left: 14px; }
+  .focus-nav-group { top: 14px; left: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #morphLayer, .plan-page-content, .focus-overlay, .focus-pip, .focus-close, .focus-hint {
+  #morphLayer, .plan-page-content, .focus-overlay, .focus-pip, .focus-nav-group, .focus-hint {
     transition-duration: .01ms !important;
     animation: none !important;
   }
@@ -824,6 +1228,15 @@ body.view-settings .app {
 }
 .drop-ripple.covered .drop-cursor-glow { opacity: 1; }
 
+/* ========== 所有 snackbar 提到最高层 ==========
+   计划管理页 999996 / dialog 999999 / 拖入涟漪 1000000，mdui 默认仅 2400，
+   会被计划页盖住；统一提到 2000002，保证任何界面下都能看见提示。 */
+mdui-snackbar,
+mdui-snackbar[open] {
+  --z-index: 2000002 !important;
+  z-index: 2000002 !important;
+}
+
 /* ========== 修复：自定义科目Dialog浮在plan-page-overlay上层 ========== */
 #customSubjectDialog {
   --mdui-dialog-z-index: 999998 !important;
@@ -841,6 +1254,92 @@ body.view-settings .app {
 #customSubjectDialog::part(description) {
   padding-top: 12px !important;
 }
+
+/* ========== 表格审阅对话框（导入可视化 + 行列功能选择） ========== */
+#tableReviewDialog {
+  --mdui-dialog-z-index: 999998 !important;
+  z-index: 999998 !important;
+}
+#tableReviewDialog::part(overlay) { z-index: 999998 !important; }
+#tableReviewDialog::part(panel) {
+  z-index: 999999 !important;
+  width: min(calc(100vw - 48px), 1440px) !important;
+  height: min(calc(100vh - 48px), 920px) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100vh - 24px) !important;
+  border-radius: 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#tableReviewDialog::part(headline) { padding: 20px 24px 6px; font-size: 20px; font-weight: 600; }
+#tableReviewDialog::part(description) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0 24px !important;
+}
+#tableReviewDialog::part(actions) { padding: 12px 20px 20px; }
+.rv-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; gap: 10px; }
+.rv-tip { font-size: 12px; line-height: 1.6; color: rgb(var(--mdui-color-on-surface-variant)); }
+.rv-scroll {
+  flex: 1 1 auto; min-height: 0;
+  overflow: auto;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.rv-table { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+.rv-table th, .rv-table td {
+  border-bottom: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-right: 1px solid rgb(var(--mdui-color-outline-variant));
+  padding: 6px 8px; text-align: left; white-space: nowrap;
+  max-width: 300px; overflow: hidden; text-overflow: ellipsis;
+}
+.rv-table tr:last-child td, .rv-table tr:last-child th { border-bottom: none; }
+.rv-table th:last-child, .rv-table td:last-child { border-right: none; }
+.rv-table thead th {
+  position: sticky; top: 0; z-index: 3;
+  background: rgb(var(--mdui-color-surface-container-high));
+}
+.rv-table .rv-rowhead {
+  position: sticky; left: 0; z-index: 2;
+  background: rgb(var(--mdui-color-surface-container-low));
+  min-width: 132px;
+}
+.rv-table thead .rv-corner { z-index: 4; left: 0; }
+.rv-idx { font-size: 11px; color: rgb(var(--mdui-color-on-surface-variant)); }
+.rv-topbar {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 8px 16px; padding: 10px 0 2px;
+}
+.rv-topbar-label {
+  font-size: 12px; font-weight: 600;
+  color: rgb(var(--mdui-color-on-surface-variant));
+}
+.rv-topbar mdui-segmented-button-group { --mdui-shape-corner-normal: 12px; font-size: 12px; }
+.rv-topbar mdui-checkbox { font-size: 12px; }
+
+/* 行列角色选项：用 mdui-dropdown 替代原生 select */
+.rv-role-dd { display: block; width: 100%; min-width: 116px; margin-top: 4px; }
+.rv-role-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; min-width: 116px; padding: 4px 8px;
+  font: inherit; font-size: 12px; line-height: 1.4; text-align: left;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 8px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+  color: rgb(var(--mdui-color-on-surface));
+  cursor: pointer;
+}
+.rv-role-trigger::after { content: '▾'; font-size: 10px; opacity: .7; flex: 0 0 auto; }
+.rv-role-dd[disabled] .rv-role-trigger { opacity: .62; cursor: default; }
+.rv-role-dd[disabled] .rv-role-trigger::after { content: ''; }
+.rv-role-menu { min-width: 150px; font-size: 13px; }
+.rv-cell-guess { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: -2px; }
+.rv-count { font-size: 13px; color: rgb(var(--mdui-color-primary)); font-weight: 600; }
+.rv-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
 
 
 /* =========================================================
@@ -1334,6 +1833,7 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
   <div style="flex-grow: 1"></div>
   <div class="top-bar-actions">
     <mdui-button-icon id="themeToggleBtn" icon="dark_mode" title="切换深浅色"></mdui-button-icon>
+    <mdui-button-icon id="fullscreenBtn" icon="fullscreen" title="全屏"></mdui-button-icon>
   </div>
 </mdui-top-app-bar>
 
@@ -1432,7 +1932,11 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
     </div>
   </div>
 </div>
-<mdui-button-icon id="focusCloseBtn" class="focus-close" icon="close" title="退出放大"></mdui-button-icon>
+<!-- 返回与全屏并行放在左上角 -->
+<div class="focus-nav-group" id="focusNavGroup">
+  <mdui-button-icon id="focusCloseBtn" class="focus-close" icon="arrow_back" title="退出放大"></mdui-button-icon>
+  <mdui-button-icon id="focusFullscreenBtn" class="focus-fullscreen" icon="fullscreen" title="全屏"></mdui-button-icon>
+</div>
 <div class="focus-hint" id="focusHint">点击右上角小组件以切换焦点</div>
 
 <!-- 右上角小挂件 -->
@@ -1459,53 +1963,32 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
         <h1 class="page-title">考试计划管理</h1>
       </div>
 
-      <section class="card" aria-labelledby="addTitle">
-        <h2 class="list-title" id="addTitle">添加考试</h2>
-        <div class="form-row">
-          <mdui-select id="subjectSelect" variant="outlined" label="科目">
-            <mdui-menu-item value="语文">语文</mdui-menu-item>
-            <mdui-menu-item value="数学">数学</mdui-menu-item>
-            <mdui-menu-item value="英语">英语</mdui-menu-item>
-            <mdui-menu-item value="物理">物理</mdui-menu-item>
-            <mdui-menu-item value="化学">化学</mdui-menu-item>
-            <mdui-menu-item value="生物">生物</mdui-menu-item>
-            <mdui-menu-item value="政治">政治</mdui-menu-item>
-            <mdui-menu-item value="历史">历史</mdui-menu-item>
-            <mdui-menu-item value="地理">地理</mdui-menu-item>
-            <mdui-menu-item value="__custom__">自定义…</mdui-menu-item>
-          </mdui-select>
-        </div>
-        <div class="form-row"><mdui-text-field id="startInput" label="开始时间" variant="outlined" type="datetime-local" clearable></mdui-text-field></div>
+      <div class="plan-column plan-left">
+      <section class="card" aria-labelledby="examDaysTitle">
+        <h2 class="list-title" id="examDaysTitle">添加考试（按天管理）</h2>
+        <p class="settings-desc">每天一组层叠卡片：最前面是当天日期设置，后面是当天各科目小卡；点击小卡或「查看全部」可从右侧拉开侧边栏管理所有科目。</p>
+        <div id="examDays"></div>
 
-        <!-- 选择开始时间后自动展开：快捷设定结束时间 -->
-        <div class="quick-end-row" id="quickEndRow" aria-hidden="true">
-          <div class="quick-end-clip">
-            <div class="quick-end-hint">快捷设定结束时间</div>
-            <div class="quick-end-chips" id="quickEndChips">
-              <mdui-chip data-minutes="45">45min后结束</mdui-chip>
-              <mdui-chip data-minutes="60">60min后结束</mdui-chip>
-              <mdui-chip data-minutes="75">75min后结束</mdui-chip>
-              <mdui-chip data-minutes="90">90min后结束</mdui-chip>
-              <mdui-chip data-minutes="120">120min后结束</mdui-chip>
-              <mdui-chip data-minutes="150">150min后结束</mdui-chip>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-row"><mdui-text-field id="endInput" label="结束时间" variant="outlined" type="datetime-local" clearable></mdui-text-field></div>
-        <mdui-button id="addBtn" variant="filled" class="btn-primary" icon="add">添加考试</mdui-button>
+        <!-- 沿用 branch.html：科目下拉隐藏，仅供自定义科目对话框复用 -->
+        <mdui-select id="subjectSelect" variant="outlined" label="科目" style="display:none" aria-hidden="true">
+          <mdui-menu-item value="语文">语文</mdui-menu-item>
+          <mdui-menu-item value="数学">数学</mdui-menu-item>
+          <mdui-menu-item value="英语">英语</mdui-menu-item>
+          <mdui-menu-item value="物理">物理</mdui-menu-item>
+          <mdui-menu-item value="化学">化学</mdui-menu-item>
+          <mdui-menu-item value="生物">生物</mdui-menu-item>
+          <mdui-menu-item value="政治">政治</mdui-menu-item>
+          <mdui-menu-item value="历史">历史</mdui-menu-item>
+          <mdui-menu-item value="地理">地理</mdui-menu-item>
+          <mdui-menu-item value="__custom__">自定义…</mdui-menu-item>
+        </mdui-select>
       </section>
+      </div>
 
+      <div class="plan-column plan-right">
       <section class="card" aria-labelledby="importTitle">
         <h2 class="list-title" id="importTitle">导入考试日程</h2>
         <p class="settings-desc">支持 CSV / TSV / TXT / XLSX 文件或直接粘贴文本。表格的方向、表头行、内容范围与每一列的含义都由你指定。</p>
-
-        <div class="form-row">
-          <mdui-select id="importSource" variant="outlined" label="数据来源">
-            <mdui-menu-item value="file" selected>文件（CSV / TSV / TXT / XLSX）</mdui-menu-item>
-            <mdui-menu-item value="text">粘贴文本</mdui-menu-item>
-          </mdui-select>
-        </div>
 
         <div id="importFilePane">
           <input type="file" id="importFile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
@@ -1513,16 +1996,11 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
           <span class="import-file-name" id="importFileName">未选择文件</span>
         </div>
 
-        <div id="importTextPane" hidden>
-          <mdui-text-field id="importText" label="粘贴表格内容（每行一条，列间用 Tab / 逗号 / 分号分隔）" variant="outlined" rows="6" textarea clearable></mdui-text-field>
+        <div id="importTextPane">
+          <mdui-text-field id="importText" label="或直接粘贴表格内容（每行一条，列间用 Tab / 逗号 / 分号分隔）" variant="outlined" rows="6" textarea clearable></mdui-text-field>
         </div>
 
         <div class="form-row" style="margin-top:12px">
-          <mdui-select id="importEncoding" variant="outlined" label="文本编码（CSV/TXT）">
-            <mdui-menu-item value="auto" selected>自动识别（UTF-8 / GBK）</mdui-menu-item>
-            <mdui-menu-item value="utf-8">UTF-8</mdui-menu-item>
-            <mdui-menu-item value="gb18030">GBK / GB18030</mdui-menu-item>
-          </mdui-select>
           <mdui-select id="importSep" variant="outlined" label="列分隔符">
             <mdui-menu-item value="auto" selected>自动识别</mdui-menu-item>
             <mdui-menu-item value="tab">Tab 制表符</mdui-menu-item>
@@ -1566,8 +2044,43 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
         <h2 class="list-title" id="examListTitle">考试列表</h2>
         <div id="examList"></div>
       </section>
+      </div>
     </div>
   </div>
+  <!-- 侧边栏：点击某天的科目小卡后拉开，展示并管理当天所有科目 -->
+  <div id="dayDrawerScrim" class="day-drawer-scrim" aria-hidden="true"></div>
+  <aside id="daySubjectDrawer" class="day-drawer" aria-hidden="true" aria-label="当天考试科目">
+    <div class="day-drawer-head">
+      <div>
+        <div class="day-drawer-title">当天考试科目</div>
+        <div class="day-drawer-subtitle" id="dayDrawerDate">--</div>
+      </div>
+      <mdui-button-icon id="dayDrawerClose" icon="close" title="关闭" aria-label="关闭"></mdui-button-icon>
+    </div>
+    <div class="day-drawer-body">
+      <div id="dayDrawerList" class="day-drawer-list"></div>
+      <mdui-button id="drawerAddSubjectBtn" class="day-add-subject" variant="tonal" icon="add">添加科目</mdui-button>
+      <div class="day-subject-editor" id="dayDrawerEditor">
+        <div class="form-row day-subject-form">
+          <mdui-button class="subject-picker" variant="outlined" icon="school" data-subject="">选择科目</mdui-button>
+          <div class="subject-dropdown">
+            <div class="subject-grid"></div>
+            <div class="subject-grid-actions">
+              <mdui-button class="subject-grid-custom" variant="text">自定义科目</mdui-button>
+            </div>
+          </div>
+        </div>
+        <div class="day-time-row">
+          <mdui-text-field class="day-time-input" label="开始时间" variant="outlined" type="time"></mdui-text-field>
+          <mdui-text-field class="day-time-input" label="结束时间" variant="outlined" type="time"></mdui-text-field>
+        </div>
+        <div class="day-editor-actions">
+          <mdui-button class="day-cancel-subject" variant="outlined">取消</mdui-button>
+          <mdui-button class="day-confirm-subject" variant="filled" icon="check">确认添加</mdui-button>
+        </div>
+      </div>
+    </div>
+  </aside>
 </div>
 
 <!-- ==================== 设置副页面 ==================== -->
@@ -1642,6 +2155,7 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
       </section>
     </div>
   </div>
+
 </div>
 
 <!-- 自定义科目对话框 -->
@@ -1654,6 +2168,26 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
   </div>
   <mdui-button slot="action" variant="text" id="customSubjectCancel">取消</mdui-button>
   <mdui-button slot="action" variant="tonal" id="customSubjectConfirm">确定</mdui-button>
+</mdui-dialog>
+
+<!-- 表格审阅对话框：导入后自动弹出，可视化原始表格并让用户审阅行列功能 -->
+<mdui-dialog id="tableReviewDialog" close-on-esc close-on-overlay-click>
+  <span slot="headline">审阅表格内容</span>
+  <div slot="description" class="rv-wrap">
+    <div class="rv-topbar">
+      <span class="rv-topbar-label">表格方向（决定哪些行列是记录）</span>
+      <mdui-segmented-button-group id="rvOrientation" selects="single">
+        <mdui-segmented-button value="vertical" selected>纵向（行是记录，列是字段）</mdui-segmented-button>
+        <mdui-segmented-button value="horizontal">横向（列是记录，行是字段）</mdui-segmented-button>
+      </mdui-segmented-button-group>
+      <mdui-checkbox id="rvHeader" checked>首行/首列是表头</mdui-checkbox>
+    </div>
+    <div class="rv-tip">程序已尝试猜测字段含义并预填到可用一侧的选项中（带底色的单元格为猜测依据）。方向决定记录按行还是按列读取，另一侧选项会自动禁用；<strong>不会自动导入</strong>，需审阅后点击下方“确认导入”。</div>
+    <div class="rv-scroll" id="rvScroll"><table class="rv-table" id="rvTable"></table></div>
+    <div class="rv-count" id="rvCount"></div>
+  </div>
+  <mdui-button slot="action" variant="text" id="rvCancel">取消</mdui-button>
+  <mdui-button slot="action" variant="filled" class="btn-primary" icon="download" id="rvConfirm">确认导入</mdui-button>
 </mdui-dialog>
 
 <div id="morphLayer"></div>
@@ -1799,6 +2333,57 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (getSaved() === 'auto') applyTheme('auto');
   });
+})();
+
+/* =========================================================
+   全屏切换（顶栏按钮 + 大时钟界面按钮共用）
+   - 进入/退出整个文档的全屏；两个按钮图标随状态同步
+   - file:// 直接打开时同样可用；不支持或被拒时用 snackbar 提示
+   ========================================================= */
+(function initFullscreen() {
+  const buttons = [
+    document.getElementById('fullscreenBtn'),
+    document.getElementById('focusFullscreenBtn')
+  ].filter(Boolean);
+  if (!buttons.length) return;
+
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function syncIcons() {
+    const on = isFullscreen();
+    buttons.forEach(b => {
+      b.setAttribute('icon', on ? 'fullscreen_exit' : 'fullscreen');
+      b.setAttribute('title', on ? '退出全屏' : '全屏');
+    });
+  }
+
+  function toggleFullscreen() {
+    try {
+      if (isFullscreen()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        const p = exit && exit.call(document);
+        if (p && p.catch) p.catch(() => {});
+      } else {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) {
+          if (window.mdui && mdui.snackbar) mdui.snackbar({ message: '当前环境不支持全屏' });
+          return;
+        }
+        const p = req.call(el);
+        if (p && p.catch) p.catch(() => {
+          if (window.mdui && mdui.snackbar) mdui.snackbar({ message: '全屏请求被拒绝' });
+        });
+      }
+    } catch (_) {}
+  }
+
+  buttons.forEach(b => b.addEventListener('click', toggleFullscreen));
+  document.addEventListener('fullscreenchange', syncIcons);
+  document.addEventListener('webkitfullscreenchange', syncIcons);
+  syncIcons();
 })();
 
 /* =========================================================
@@ -2559,6 +3144,7 @@ const focusMode = {
 
 const focusOverlay = document.getElementById('focusOverlay');
 const focusCloseBtn = document.getElementById('focusCloseBtn');
+const focusNavGroup = document.getElementById('focusNavGroup');
 const focusHint = document.getElementById('focusHint');
 const focusPip = document.getElementById('focusPip');
 
@@ -2751,7 +3337,7 @@ function enterFocus(mainView) {
   focusOverlay.classList.add('active');
   focusOverlay.setAttribute('aria-hidden', 'false');
   focusPip.classList.add('active');
-  focusCloseBtn.classList.add('active');
+  focusNavGroup.classList.add('active');
   focusHint.classList.add('active');
 }
 
@@ -2763,7 +3349,7 @@ function exitFocus() {
   focusOverlay.classList.remove('active');
   focusOverlay.setAttribute('aria-hidden', 'true');
   focusPip.classList.remove('active');
-  focusCloseBtn.classList.remove('active');
+  focusNavGroup.classList.remove('active');
   focusHint.classList.remove('active');
 }
 
@@ -3023,105 +3609,6 @@ customDialog.addEventListener('cancel', () => {
   pendingCustomSubject = null;
 });
 
-function getSelectedSubject() {
-  const val = subjectSelect.value;
-  if (val === '__custom_value__') {
-    const item = subjectSelect.querySelector('mdui-menu-item[value="__custom_value__"]');
-    return item ? item.textContent : '';
-  }
-  if (val === '__custom__' || !val) return '';
-  return val;
-}
-
-
-/* =========================================================
-   添加/删除考试
-   ========================================================= */
-document.getElementById('addBtn').addEventListener('click', () => {
-  const startEl = document.getElementById('startInput');
-  const endEl   = document.getElementById('endInput');
-
-  const name  = getSelectedSubject();
-  const start = startEl.value;
-  const end   = endEl.value;
-
-  if (!name)  { mdui.snackbar({ message: '请选择科目' }); return; }
-  if (!start) { mdui.snackbar({ message: '请选择开始时间' }); return; }
-  if (!end)   { mdui.snackbar({ message: '请选择结束时间' }); return; }
-  if (new Date(end).getTime() <= new Date(start).getTime()) {
-    mdui.snackbar({ message: '结束时间必须晚于开始时间' });
-    return;
-  }
-
-  const list = getExams();
-  list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start, end });
-  saveExams(list);
-
-  startEl.value = '';
-  endEl.value = '';
-  if (typeof updateQuickEndVisibility === 'function') updateQuickEndVisibility();
-  render();
-});
-
-/* =========================================================
-   快捷结束时间：选择开始时间后自动展开 6 个时长 chip
-   ---------------------------------------------------------
-   - 开始时间有值 → 在开始时间行下方展开 chips 行
-   - 点击 chip → 开始时间 + 对应分钟数 → 写入结束时间
-   ========================================================= */
-(function initQuickEndChips() {
-  const startEl  = document.getElementById('startInput');
-  const endEl    = document.getElementById('endInput');
-  const quickRow = document.getElementById('quickEndRow');
-  const chips    = Array.from(document.querySelectorAll('#quickEndChips mdui-chip'));
-  if (!startEl || !endEl || !quickRow || !chips.length) return;
-
-  // datetime-local 需要本地时间字符串 YYYY-MM-DDTHH:mm（不能直接用 toISOString，那是 UTC）
-  function fmtLocalDT(d) {
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
-      + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-  }
-
-  function clearChipSelection() {
-    chips.forEach(c => c.removeAttribute('selected'));
-  }
-
-  function updateQuickEndVisibility() {
-    const hasStart = !!startEl.value;
-    quickRow.classList.toggle('show', hasStart);
-    quickRow.setAttribute('aria-hidden', hasStart ? 'false' : 'true');
-    if (!hasStart) clearChipSelection();
-  }
-  // 暴露给添加考试后的清空逻辑调用（程序赋值不会触发 input 事件）
-  window.updateQuickEndVisibility = updateQuickEndVisibility;
-
-  ['input', 'change', 'clear'].forEach(evt => {
-    startEl.addEventListener(evt, updateQuickEndVisibility);
-  });
-
-  chips.forEach(chip => {
-    chip.addEventListener('click', () => {
-      const startVal = startEl.value;
-      if (!startVal) {
-        mdui.snackbar({ message: '请先选择开始时间' });
-        return;
-      }
-      const start = new Date(startVal);
-      if (isNaN(start.getTime())) return;
-
-      const mins = Number(chip.getAttribute('data-minutes'));
-      const end = new Date(start.getTime() + mins * 60000);
-      endEl.value = fmtLocalDT(end);
-
-      clearChipSelection();
-      chip.setAttribute('selected', '');
-      mdui.snackbar({ message: '结束时间已设为 ' + fmtDT(fmtLocalDT(end)) + '（+' + mins + 'min）' });
-    });
-  });
-
-  updateQuickEndVisibility();
-})();
-
 document.getElementById('examList').addEventListener('click', (e) => {
   const delBtn = e.target.closest('.del-btn');
   if (!delBtn) return;
@@ -3285,8 +3772,6 @@ loadPersistSubjectOnBoot();
    ========================================================= */
 (function initExamImport() {
   const $ = id => document.getElementById(id);
-  const srcSel = $('importSource');
-  const filePane = $('importFilePane'), textPane = $('importTextPane');
   const fileInput = $('importFile'), fileNameEl = $('importFileName');
   const pickBtn = $('importPickBtn'), parseBtn = $('importParseBtn');
   const parseMsg = $('importParseMsg');
@@ -3296,12 +3781,31 @@ loadPersistSubjectOnBoot();
   const columnsBox = $('importColumns'), previewBox = $('importPreview');
   const resultMsg = $('importResultMsg');
   const confirmBtn = $('importConfirmBtn'), cancelBtn = $('importCancelBtn');
-  const encSel = $('importEncoding'), sepSel = $('importSep');
-  if (!srcSel || !parseBtn || !cfg) return;
+  const sepSel = $('importSep');
+  if (!parseBtn || !cfg) return;
 
   let rawMatrix = [];      // 解析出的二维表格
   let fieldMap = [];       // 每个字段列用户指定的类型
   let parsedRecords = [];  // 当前组装出的考试记录
+
+  // 文件校验：扩展名白名单 + 按类型限制体积，防止超大文件把浏览器卡死
+  const MAX_FILE_BYTES = {
+    csv: 5 * 1024 * 1024, tsv: 5 * 1024 * 1024, txt: 5 * 1024 * 1024,
+    xlsx: 10 * 1024 * 1024, xls: 10 * 1024 * 1024
+  };
+  const SUPPORTED_EXTS = Object.keys(MAX_FILE_BYTES);
+  function fileExt(f) { return ((f && f.name ? f.name.split('.').pop() : '') || '').toLowerCase(); }
+  function validateFile(f) {
+    const ext = fileExt(f);
+    if (!SUPPORTED_EXTS.includes(ext)) return '导入失败，请检查文件。';
+    if (f.size > MAX_FILE_BYTES[ext]) {
+      return '导入失败，请优化文件大小（<=' + (MAX_FILE_BYTES[ext] / (1024 * 1024)) + ' MB）';
+    }
+    return null;
+  }
+  function snack(msg) {
+    if (window.mdui && mdui.snackbar) mdui.snackbar({ message: msg });
+  }
 
   const FIELD_TYPES = [
     ['ignore',  '忽略此列'],
@@ -3318,24 +3822,12 @@ loadPersistSubjectOnBoot();
     el.className = 'import-msg' + (kind ? ' ' + kind : '');
   }
 
-  /* ---------- 来源切换 ---------- */
-  function syncSource() {
-    const v = srcSel && srcSel.value;
-    const isFile = !v || v === 'file';   // 空值兜底为文件
-    if (filePane) filePane.hidden = !isFile;
-    if (textPane) textPane.hidden = isFile;
-  }
-  srcSel.addEventListener('change', syncSource);
-  syncSource();
-
   if (pickBtn) pickBtn.addEventListener('click', () => fileInput && fileInput.click());
 
-  /* ---------- 文本编码 / 分隔符 ---------- */
-  function decodeText(buf, enc) {
+  /* ---------- 文本编码 / 分隔符（编码固定自动识别） ---------- */
+  function decodeText(buf) {
     const bytes = new Uint8Array(buf);
-    if (enc === 'utf-8') return new TextDecoder('utf-8').decode(bytes);
-    if (enc === 'gb18030') return new TextDecoder('gb18030').decode(bytes);
-    // auto：先按严格 UTF-8 试，失败则 GB18030
+    // 先按严格 UTF-8 试，失败则 GB18030（覆盖 txt/csv/tsv 常见中文编码）
     try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
     catch { return new TextDecoder('gb18030').decode(bytes); }
   }
@@ -3409,7 +3901,7 @@ loadPersistSubjectOnBoot();
     } else {
       reader.readAsArrayBuffer(f);
       reader.onload = () => {
-        const text = decodeText(reader.result, selValue(encSel, 'auto'));
+        const text = decodeText(reader.result);
         cb(splitDelimited(text, chosenSep(text)), null);
       };
     }
@@ -3467,9 +3959,10 @@ loadPersistSubjectOnBoot();
   }
   function parseDate(raw) {
     const s = normText(raw);
-    let m = s.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+    // 年月日分隔符统一为 /，同时兼容 2026-12-02、2026/12/02、2026.12.02
+    let m = s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
     if (m) return { y: +m[1], mo: +m[2], d: +m[3] };
-    m = s.match(/(?:^|[^\d])(\d{1,2})\/(\d{1,2})(?:\/|$)/);
+    m = s.match(/(?:^|[^\d])(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.]|$)/);
     if (m) return { y: new Date().getFullYear(), mo: +m[1], d: +m[2] };
     return null;
   }
@@ -3620,21 +4113,31 @@ loadPersistSubjectOnBoot();
     el.addEventListener('input', refreshConfig);
   });
 
-  /* ---------- 解析（选择文件 / 拖入文件共用） ---------- */
-  function runParse(fileOverride) {
-    const sv = srcSel && srcSel.value;
-    const isFile = !!fileOverride || !sv || sv === 'file';
+  /* ---------- 解析（选择文件 / 拖入文件 / 粘贴文本共用） ---------- */
+  function runParse(fileOverride, showDelay) {
+    const tf = $('importText');
+    const hasText = !!(tf && String(tf.value || '').trim());
+    const f = fileOverride || (fileInput && fileInput.files && fileInput.files[0]);
+    // 显式拖入/选中的文件优先；否则文本框有内容就解析文本
+    const isFile = !!fileOverride || (!hasText && !!f);
+    if (isFile) {
+      const bad = validateFile(f);
+      if (bad) { setMsg(parseMsg, bad, 'err'); cfg.hidden = true; snack(bad); return; }
+    }
     const done = (matrix, err) => {
       if (err) { setMsg(parseMsg, err, 'err'); cfg.hidden = true; return; }
       if (!matrix || !matrix.length) { setMsg(parseMsg, '表格内容为空', 'err'); cfg.hidden = true; return; }
       rawMatrix = matrix;
       fieldMap = [];
       setMsg(parseMsg, '已解析 ' + matrix.length + ' 行 × ' +
-        matrix.reduce((m, r) => Math.max(m, r.length), 0) + ' 列，请在下方指定表格结构。', 'ok');
+        matrix.reduce((m, r) => Math.max(m, r.length), 0) + ' 列，请在弹出的窗口中审阅。', 'ok');
       cfg.hidden = false;
-      refreshConfig();
+      if (isFile && f) snack('已导入：' + f.name + '。');
+      // 解析成功后弹出审阅对话框（拖入场景延迟到涟漪动画结束）
+      if (showDelay) setTimeout(() => openReview(matrix), showDelay);
+      else openReview(matrix);
     };
-    if (isFile) parseFile(done, fileOverride); else parseFromText(done);
+    if (isFile) parseFile(done, f); else parseFromText(done);
   }
   parseBtn.addEventListener('click', () => runParse());
 
@@ -3643,6 +4146,339 @@ loadPersistSubjectOnBoot();
     rawMatrix = []; fieldMap = []; parsedRecords = [];
     setMsg(parseMsg, '');
   });
+
+  /* =========================================================
+     表格审阅对话框：自动猜测 + 可视化 + 行列功能由用户审阅
+     - 程序只预填选项框，绝不自动导入
+     ========================================================= */
+  // “数据（一条记录）”不再是逐行/逐列选项，而由 dialog 顶部的表格方向统一决定，
+  // 因此与字段角色天然互斥；表头也提升为顶层选项。逐项只保留字段角色与忽略。
+  const ROLES = [
+    ['ignore', '忽略'], ['subject', '科目名称'], ['date', '日期'],
+    ['start', '开始时间'], ['end', '结束时间'], ['range', '起止时间段']
+  ];
+  const FIELD_ROLES = ['subject', 'date', 'start', 'end', 'range'];
+  const ROLE_LABEL = Object.fromEntries(ROLES);
+  function roleOpts(sel) {
+    return ROLES.map(([v, t]) =>
+      '<mdui-menu-item value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + t + '</mdui-menu-item>'
+    ).join('');
+  }
+  function cellStr(r, c) {
+    const row = rawMatrix[r];
+    const v = row ? row[c] : '';
+    return v === undefined || v === null ? '' : String(v).trim();
+  }
+  function guessOne(samples) {
+    const vals = samples.map(v => String(v || '').trim()).filter(Boolean);
+    if (!vals.length) return 'ignore';
+    const need = Math.max(1, Math.ceil(vals.length / 2));
+    if (vals.filter(v => parseRange(v)).length >= need) return 'range';
+    if (vals.filter(v => parseDate(v)).length >= need) return 'date';
+    if (vals.filter(v => parseTime(v)).length >= need) return 'time';
+    if (vals.filter(v => !/^\d+$/.test(v) && v.length <= 12).length >= need) return 'subject';
+    return 'ignore';
+  }
+  // 猜测整张表的结构：默认纵向，检测到首列为表头则横向。
+  // force 用于用户手动切换方向后重新预填字段（'vertical' / 'horizontal'）。
+  function guessLayout(force) {
+    const maxCols = rawMatrix.reduce((m, r) => Math.max(m, r.length), 0);
+    const isData = v => !!(parseDate(v) || parseTime(v) || parseRange(v));
+    const rowHits = rawMatrix.map(row => row.reduce((n, v) => n + (isData(String(v || '').trim()) ? 1 : 0), 0));
+    const colHits = Array.from({ length: maxCols }, (_, c) =>
+      rawMatrix.reduce((n, row) => n + (isData(String((row[c] === undefined ? '' : row[c])).trim()) ? 1 : 0), 0));
+    const firstRowHits = rowHits[0] || 0, restRowHits = rowHits.slice(1).reduce((a, b) => a + b, 0);
+    const firstColHits = colHits[0] || 0, restColHits = colHits.slice(1).reduce((a, b) => a + b, 0);
+    // 字段名判据：首列多为“科目/日期/起止时间”等标签 → 横向；首行多为标签 → 纵向
+    const LABEL_RE = /科目|学科|课程|日期|时间|时段|起止|开始|结束|subject|date|time|start|end|range/i;
+    const labelHit = v => LABEL_RE.test(String(v === undefined || v === null ? '' : v).trim());
+    const rowLabelScore = (rawMatrix[0] || []).filter(labelHit).length;
+    const colLabelScore = rawMatrix.filter(row => labelHit(row[0])).length;
+    let autoHorizontal;
+    if (rowLabelScore !== colLabelScore) autoHorizontal = colLabelScore > rowLabelScore;
+    else autoHorizontal = firstColHits === 0 && restColHits > 0 && firstRowHits > 0;
+    const horizontal = force === 'horizontal' ? true : (force === 'vertical' ? false : autoHorizontal);
+
+    const rowRoles = rawMatrix.map(() => 'ignore');
+    const colRoles = Array.from({ length: maxCols }, () => 'ignore');
+    const guessCells = [];
+    const nonEmptyRow = r => rawMatrix[r].some(v => String(v === undefined || v === null ? '' : v).trim() !== '');
+
+    function assignFields(axisRoles, fieldCount, getSample, markCell) {
+      const guesses = [];
+      for (let f = 0; f < fieldCount; f++) guesses.push(guessOne(getSample(f)));
+      let timeSeen = 0;
+      for (let f = 0; f < fieldCount; f++) {
+        let g = guesses[f];
+        if (g === 'time') { g = timeSeen === 0 ? 'start' : 'end'; timeSeen++; }
+        axisRoles[f] = FIELD_ROLES.indexOf(g) >= 0 ? g : 'ignore';
+        if (FIELD_ROLES.indexOf(g) >= 0) {
+          const sample = getSample(f).find(v => String(v || '').trim());
+          if (sample) markCell(f, sample);
+        }
+      }
+    }
+
+    if (!horizontal) {
+      if (rawMatrix.length) rowRoles[0] = 'header';
+      for (let r = 1; r < rawMatrix.length; r++) if (nonEmptyRow(r)) rowRoles[r] = 'record';
+      assignFields(colRoles, maxCols,
+        f => rawMatrix.slice(1).map(row => row[f]),
+        (f, sample) => {
+          const r = rawMatrix.slice(1).findIndex(row => String(row[f] || '').trim() === String(sample).trim());
+          guessCells.push({ r: r + 1, c: f });
+        });
+    } else {
+      if (maxCols) colRoles[0] = 'header';
+      for (let c = 1; c < maxCols; c++) {
+        if (rawMatrix.some(row => String(row[c] === undefined ? '' : row[c]).trim())) colRoles[c] = 'record';
+      }
+      assignFields(rowRoles, rawMatrix.length,
+        r => Array.from({ length: maxCols }, (_, c) => rawMatrix[r][c]),
+        (r, sample) => {
+          const c = Array.from({ length: maxCols }, (_, i) => i)
+            .find(i => String(rawMatrix[r][i] || '').trim() === String(sample).trim());
+          guessCells.push({ r, c });
+        });
+    }
+    const header = horizontal
+      ? (colRoles.length > 0 && colRoles[0] === 'header')
+      : (rowRoles.length > 0 && rowRoles[0] === 'header');
+    return { rowRoles, colRoles, guessCells, horizontal, maxCols, header };
+  }
+
+  /* ---------- 审阅表格：mdui-dropdown 角色选项 + 顶层方向/表头选项 ---------- */
+  function rvOrientationValue() {
+    const seg = $('rvOrientation');
+    if (!seg) return 'vertical';
+    let v = seg.value || seg.getAttribute('data-orientation');
+    if (!v) {
+      const btn = seg.querySelector('mdui-segmented-button[selected]');
+      if (btn) v = btn.getAttribute('value');
+    }
+    return v === 'horizontal' ? 'horizontal' : 'vertical';
+  }
+  function rvHeaderChecked() {
+    const el = $('rvHeader');
+    if (!el) return true;
+    if (typeof el.checked === 'boolean') return el.checked;
+    return el.hasAttribute('checked');
+  }
+  function roleDropdown(axis, index, value, disabled) {
+    const v = FIELD_ROLES.indexOf(value) >= 0 ? value : 'ignore';
+    const cls = axis === 'col' ? 'rv-col-role' : 'rv-row-role';
+    const idxAttr = axis === 'col' ? 'data-c' : 'data-r';
+    const trigText = disabled ? (axis === 'col' ? '数据记录（按列）' : '数据记录（按行）') : ROLE_LABEL[v];
+    return '<mdui-dropdown class="rv-role-dd ' + cls + '" ' + idxAttr + '="' + index + '"'
+      + ' data-value="' + v + '"' + (disabled ? ' disabled' : '') + '>'
+      + '<button type="button" slot="trigger" class="rv-role-trigger">' + trigText + '</button>'
+      + '<mdui-menu selects="single" value="' + v + '" class="rv-role-menu">' + roleOpts(v) + '</mdui-menu>'
+      + '</mdui-dropdown>';
+  }
+  function rvRoleValue(dd) {
+    if (!dd) return 'ignore';
+    const menu = dd.querySelector('mdui-menu');
+    let v = menu && menu.value;
+    if (!v && menu) v = menu.getAttribute('value');
+    if (!v && menu) {
+      const selected = menu.querySelector('mdui-menu-item[selected]');
+      if (selected) v = selected.getAttribute('value');
+    }
+    if (!v) v = dd.getAttribute('data-value');
+    return FIELD_ROLES.indexOf(v) >= 0 || v === 'ignore' ? v : 'ignore';
+  }
+  function setRvRoleValue(dd, value) {
+    if (!dd) return;
+    const v = FIELD_ROLES.indexOf(value) >= 0 ? value : 'ignore';
+    dd.setAttribute('data-value', v);
+    const menu = dd.querySelector('mdui-menu');
+    if (menu) {
+      menu.setAttribute('value', v);
+      try { menu.value = v; } catch (_) {}
+      menu.querySelectorAll('mdui-menu-item').forEach(item => {
+        if (item.getAttribute('value') === v) item.setAttribute('selected', '');
+        else item.removeAttribute('selected');
+      });
+    }
+    const trig = dd.querySelector('.rv-role-trigger');
+    if (trig) trig.textContent = ROLE_LABEL[v];
+  }
+  // 把审阅结果同步回老配置区（保留原有手动配置流程，不让其失效）
+  function syncLegacyConfigFromReview() {
+    const rvTable = $('rvTable');
+    if (!rvTable || !rawMatrix.length) return;
+    const horizontal = rvOrientationValue() === 'horizontal';
+    const roles = Array.from(rvTable.querySelectorAll(horizontal ? '.rv-row-role' : '.rv-col-role')).map(rvRoleValue);
+    if (orientSel) orientSel.value = horizontal ? 'horizontal' : 'vertical';
+    if (headerField) headerField.value = '1';
+    if (startField) startField.value = '2';
+    if (endField) endField.value = String(horizontal ? roles.length : rawMatrix.length);
+    fieldMap = roles.map(v => FIELD_ROLES.indexOf(v) >= 0 ? v : 'ignore');
+    try { refreshConfig(); } catch (_) {}
+  }
+  // 方向切换：非字段侧 dropdown 禁用；字段侧按新方向重新预填（或保留用户已选）
+  function applyReviewOrientation(reguess) {
+    const rvTable = $('rvTable');
+    if (!rvTable) return;
+    const ori = rvOrientationValue();
+    const horizontal = ori === 'horizontal';
+    const seg = $('rvOrientation');
+    if (seg) {
+      seg.setAttribute('data-orientation', ori);
+      if (seg.value !== ori) seg.value = ori;
+    }
+    const headerEl = $('rvHeader');
+    if (headerEl) headerEl.textContent = horizontal ? '首列是表头' : '首行是表头';
+    if (reguess) {
+      const g = guessLayout(ori);
+      const roles = horizontal ? g.rowRoles : g.colRoles;
+      rvTable.querySelectorAll(horizontal ? '.rv-row-role' : '.rv-col-role')
+        .forEach((dd, i) => setRvRoleValue(dd, roles[i]));
+    }
+    rvTable.querySelectorAll('.rv-col-role').forEach(dd => {
+      const off = horizontal;
+      dd.disabled = off;
+      if (off) dd.setAttribute('disabled', ''); else dd.removeAttribute('disabled');
+      const trig = dd.querySelector('.rv-role-trigger');
+      if (trig) trig.textContent = off ? '数据记录（按列）' : ROLE_LABEL[rvRoleValue(dd)];
+    });
+    rvTable.querySelectorAll('.rv-row-role').forEach(dd => {
+      const off = !horizontal;
+      dd.disabled = off;
+      if (off) dd.setAttribute('disabled', ''); else dd.removeAttribute('disabled');
+      const trig = dd.querySelector('.rv-role-trigger');
+      if (trig) trig.textContent = off ? '数据记录（按行）' : ROLE_LABEL[rvRoleValue(dd)];
+    });
+    syncLegacyConfigFromReview();
+    updateReviewCount();
+  }
+
+  function openReview(matrix) {
+    rawMatrix = matrix;
+    const rvTable = $('rvTable');
+    if (!rvTable) return;
+    const g = guessLayout();
+    let html = '<thead><tr><th class="rv-corner"><span class="rv-idx">行 ＼ 列</span></th>';
+    for (let c = 0; c < g.maxCols; c++) {
+      html += '<th><div class="rv-idx">列 ' + (c + 1) + '</div>'
+        + roleDropdown('col', c, g.colRoles[c], g.horizontal) + '</th>';
+    }
+    html += '</tr></thead><tbody>';
+    rawMatrix.forEach((row, r) => {
+      html += '<tr><th class="rv-rowhead"><div class="rv-idx">第 ' + (r + 1) + ' 行</div>'
+        + roleDropdown('row', r, g.rowRoles[r], !g.horizontal) + '</th>';
+      for (let c = 0; c < g.maxCols; c++) {
+        const marked = g.guessCells.some(x => x.r === r && x.c === c);
+        const v = cellStr(r, c);
+        html += '<td' + (marked ? ' class="rv-cell-guess"' : '') + ' title="' + escapeHtml(v) + '">' + escapeHtml(v) + '</td>';
+      }
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    rvTable.innerHTML = html;
+    rvTable.querySelectorAll('.rv-role-dd').forEach(dd => {
+      const menu = dd.querySelector('mdui-menu');
+      if (!menu) return;
+      menu.addEventListener('change', () => {
+        setRvRoleValue(dd, rvRoleValue(dd));
+        syncLegacyConfigFromReview();
+        updateReviewCount();
+      });
+    });
+    const seg = $('rvOrientation');
+    if (seg) {
+      const ori = g.horizontal ? 'horizontal' : 'vertical';
+      seg.setAttribute('data-orientation', ori);
+      if (seg.value !== ori) seg.value = ori;
+    }
+    const headerEl = $('rvHeader');
+    if (headerEl) {
+      if (typeof headerEl.checked === 'boolean') headerEl.checked = !!g.header;
+      if (g.header) headerEl.setAttribute('checked', '');
+      else headerEl.removeAttribute('checked');
+    }
+    applyReviewOrientation(false);
+    const dlg = $('tableReviewDialog');
+    if (dlg) dlg.open = true;
+  }
+
+  function assembleVals(vals) {
+    const name = (vals.subject.find(v => v.trim()) || '').trim();
+    const dateText = vals.date.find(v => parseDate(v)) || '';
+    const baseDate = parseDate(dateText);
+    let start = null, end = null;
+    if (vals.range.length) {
+      const rg = parseRange(vals.range[0]);
+      if (rg) {
+        const rd = parseDate(vals.range[0]) || baseDate;
+        start = makeDT(rd, rg[0]); end = makeDT(rd, rg[1]);
+      }
+    }
+    if (!start && vals.start.length) start = cellDT(vals.start[0], baseDate);
+    if (!end && vals.end.length) end = cellDT(vals.end[0], baseDate);
+    if (!start) start = cellDT(vals.subject[0] || '', baseDate);
+    if (start && !end) {
+      const dt = new Date(start);
+      if (!isNaN(dt.getTime())) {
+        dt.setHours(dt.getHours() + 2);
+        end = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate())
+          + 'T' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+      }
+    }
+    return (name && start && end) ? { name, start, end } : null;
+  }
+
+  function collectReview() {
+    const rvTable = $('rvTable');
+    if (!rvTable) return { records: [], errors: 0 };
+    // 记录由顶层方向决定；字段角色只从可用的一侧 dropdown 读取，两者互斥
+    const horizontal = rvOrientationValue() === 'horizontal';
+    const withHeader = rvHeaderChecked();
+    const fields = Array.from(rvTable.querySelectorAll(horizontal ? '.rv-row-role' : '.rv-col-role'))
+      .map((dd, f) => ({ f, type: rvRoleValue(dd) }))
+      .filter(x => FIELD_ROLES.indexOf(x.type) >= 0);
+    const records = [];
+    let errors = 0;
+    function addFrom(getValue) {
+      const vals = { subject: [], date: [], start: [], end: [], range: [] };
+      fields.forEach(({ f, type }) => {
+        const v = getValue(f);
+        if (v) vals[type].push(v);
+      });
+      const rec = assembleVals(vals);
+      if (rec) records.push(rec); else errors++;
+    }
+    const nonEmpty = arr => arr.some(v => String(v === undefined || v === null ? '' : v).trim() !== '');
+    if (horizontal) {
+      const maxCols = rvTable.querySelectorAll('thead th').length - 1;
+      for (let c = 0; c < maxCols; c++) {
+        if (withHeader && c === 0) continue;
+        if (!nonEmpty(rawMatrix.map(row => row[c]))) continue;
+        addFrom(f => cellStr(f, c));
+      }
+    } else {
+      for (let r = 0; r < rawMatrix.length; r++) {
+        if (withHeader && r === 0) continue;
+        if (!nonEmpty(rawMatrix[r])) continue;
+        addFrom(f => cellStr(r, f));
+      }
+    }
+    return { records, errors };
+  }
+
+  function updateReviewCount() {
+    const el = $('rvCount');
+    if (!el) return;
+    const { records, errors } = collectReview();
+    el.textContent = '按当前选项可导入 ' + records.length + ' 条考试'
+      + (errors ? '（' + errors + ' 行/列信息不足，将被跳过）' : '');
+    const btn = $('rvConfirm');
+    if (btn) {
+      btn.disabled = records.length === 0;
+      if (records.length === 0) btn.setAttribute('disabled', '');
+      else btn.removeAttribute('disabled');
+    }
+  }
 
   /* ---------- 确认导入（追加到现有日程） ---------- */
   if (confirmBtn) confirmBtn.addEventListener('click', () => {
@@ -3663,12 +4499,51 @@ loadPersistSubjectOnBoot();
     fileInput && (fileInput.value = '');
     if (fileNameEl) fileNameEl.textContent = '未选择文件';
     render();
+    // 让“按天添加”视图立即显示刚导入的考试
+    if (typeof window.refreshExamDays === 'function') window.refreshExamDays();
+  });
+
+  /* ---------- 审阅对话框：用户手动确认导入（程序绝不自动确认） ---------- */
+  const rvDialog = $('tableReviewDialog');
+  const rvCancelBtn = $('rvCancel'), rvConfirmBtn = $('rvConfirm');
+  if (rvCancelBtn) rvCancelBtn.addEventListener('click', () => {
+    if (rvDialog) rvDialog.open = false;
+  });
+  // 顶层方向 / 表头选项：方向决定哪一侧 dropdown 被禁用，并重新预填字段
+  const rvOriSeg = $('rvOrientation'), rvHeaderEl = $('rvHeader');
+  if (rvOriSeg) rvOriSeg.addEventListener('change', () => applyReviewOrientation(true));
+  if (rvHeaderEl) rvHeaderEl.addEventListener('change', () => {
+    syncLegacyConfigFromReview();
+    updateReviewCount();
+  });
+  if (rvConfirmBtn) rvConfirmBtn.addEventListener('click', () => {
+    const res = collectReview();
+    if (!res.records.length) { mdui.snackbar({ message: '请在可用一侧指定字段，或调整表格方向，生成至少一条记录' }); return; }
+    const list = getExams();
+    res.records.forEach(x => {
+      list.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name: x.name, start: x.start, end: x.end
+      });
+    });
+    saveExams(list);
+    mdui.snackbar({ message: '已导入 ' + res.records.length + ' 条考试日程' });
+    if (rvDialog) rvDialog.open = false;
+    cfg.hidden = true;
+    rawMatrix = []; fieldMap = []; parsedRecords = [];
+    setMsg(parseMsg, '');
+    fileInput && (fileInput.value = '');
+    if (fileNameEl) fileNameEl.textContent = '未选择文件';
+    render();
+    if (typeof window.refreshExamDays === 'function') window.refreshExamDays();
   });
 
   if (fileInput) fileInput.addEventListener('change', () => {
     const f = fileInput.files && fileInput.files[0];
     if (fileNameEl) fileNameEl.textContent = f ? f.name : '未选择文件';
     setMsg(parseMsg, '');
+    // 选定文件即自动解析并弹出审阅对话框
+    if (f) runParse(f);
   });
 
   /* ---------- 拖动文件导入（仅计划管理页） + 涟漪动画 ---------- */
@@ -3676,22 +4551,10 @@ loadPersistSubjectOnBoot();
   const dropRipple = $('dropRipple');
   const dropRippleMask = $('dropRippleMask');
   const dropCursorGlow = $('dropCursorGlow');
-  const DROP_EXTS = ['csv', 'tsv', 'txt', 'xlsx', 'xls'];
 
   function isPlanVisible() {
     return !!(planOverlay && planOverlay.classList.contains('active') &&
       planOverlay.getAttribute('aria-hidden') !== 'true');
-  }
-  function setSourceToFile() {
-    if (!srcSel) return;
-    try { srcSel.value = 'file'; } catch (_) {}
-    srcSel.setAttribute('value', 'file');
-    const items = srcSel.querySelectorAll('mdui-menu-item');
-    items.forEach(it => {
-      if (it.getAttribute('value') === 'file') it.setAttribute('selected', '');
-      else it.removeAttribute('selected');
-    });
-    syncSource();
   }
 
   let rippleDragDepth = 0, ripplePhase = 'idle', rippleRaf = 0;
@@ -3909,17 +4772,11 @@ loadPersistSubjectOnBoot();
     const files = e.dataTransfer && e.dataTransfer.files;
     const file = files && files[0];
     if (!file) return;
-    const ext = (file.name.split('.').pop() || '').toLowerCase();
-    if (!DROP_EXTS.includes(ext)) {
-      const msg = '仅支持 CSV / TSV / TXT / XLSX / XLS 文件';
-      setMsg(parseMsg, msg, 'err');
-      if (window.mdui && mdui.snackbar) mdui.snackbar({ message: msg });
-      return;
-    }
-    setSourceToFile();
+    // 扩展名/体积校验与 snackbar 提示统一由 runParse 处理
     if (fileNameEl) fileNameEl.textContent = file.name;
     setMsg(parseMsg, '');
-    runParse(file);
+    // 延迟到涟漪收尾动画结束再弹审阅对话框
+    runParse(file, 700);
   });
   window.addEventListener('resize', () => {
     if (ripplePhase === 'expand' || ripplePhase === 'hold') {
@@ -3953,6 +4810,495 @@ if (window.customElements && customElements.whenDefined) {
     requestAnimationFrame(() => render());
   });
 }
+
+/* =========================================================
+   分天管理：日期卡在前 + 科目小卡堆叠在后 + 侧边栏管理当天科目
+   视觉/交互参考 AstroBox 创作者主页「合集」的卡片堆叠：
+   卡片错层、轻微旋转、悬停/激活时向后展开；动画只改 transform / opacity。
+   ========================================================= */
+(function initExamDays() {
+  const examDays = document.getElementById('examDays');
+  if (!examDays) return;
+
+  const BASE_SUBJECTS = [
+    ['语文', '语'], ['数学', '数'], ['英语', '英'],
+    ['物理', '物'], ['化学', '化'], ['生物', '生'],
+    ['政治', '政'], ['历史', '史'], ['地理', '地']
+  ];
+
+  const drawer = document.getElementById('daySubjectDrawer');
+  const scrim = document.getElementById('dayDrawerScrim');
+  const drawerDate = document.getElementById('dayDrawerDate');
+  const drawerList = document.getElementById('dayDrawerList');
+  const drawerEditor = document.getElementById('dayDrawerEditor');
+  const drawerAddBtn = document.getElementById('drawerAddSubjectBtn');
+  let activeDayId = null;
+  let highlightExamId = null;
+
+  function dayLocalDateString(date) {
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+  function dayExamDateString(exam) {
+    const date = new Date(exam.start);
+    return Number.isNaN(date.getTime()) ? '' : dayLocalDateString(date);
+  }
+  function createExamDayRecord(date) {
+    return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date };
+  }
+  function formatDayExamTime(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : pad(date.getHours()) + ':' + pad(date.getMinutes());
+  }
+  function getDaySubjects() {
+    const stored = (typeof getStoredCustomSubjects === 'function') ? getStoredCustomSubjects() : [];
+    return BASE_SUBJECTS.concat(stored.map(name => [name, (name || '科').slice(0, 1)]));
+  }
+  function subjectGridHtml() {
+    return getDaySubjects().map(([name, label]) =>
+      `<button class="subject-grid-button" type="button" data-subject="${escapeHtml(name)}">${escapeHtml(label)}</button>`
+    ).join('');
+  }
+  function subjectLabel(name) {
+    const found = getDaySubjects().find(item => item[0] === name);
+    return found ? found[1] : (name || '科').slice(0, 1);
+  }
+  if (drawer) {
+    const grid = drawer.querySelector('.subject-grid');
+    if (grid) grid.innerHTML = subjectGridHtml();
+  }
+
+  // 九宫格 fixed 定位：锚定到当前 picker，浮出滚动容器之外
+  function positionSubjectDropdown(picker, dropdown) {
+    if (!picker || !dropdown) return;
+    const rect = picker.getBoundingClientRect();
+    const width = Math.max(rect.width, 260);
+    const left = Math.min(Math.max(rect.left, 8), Math.max(8, window.innerWidth - width - 8));
+    dropdown.style.setProperty('--dd-width', width + 'px');
+    dropdown.style.setProperty('--dd-left', left + 'px');
+    const wasOpen = dropdown.classList.contains('open');
+    if (!wasOpen) dropdown.classList.add('open');
+    const h = dropdown.offsetHeight;
+    let top = rect.bottom + 6;
+    if (top + h > window.innerHeight - 8) {
+      const above = rect.top - h - 6;
+      top = above > 8 ? above : Math.max(8, window.innerHeight - h - 8);
+    }
+    dropdown.style.setProperty('--dd-top', Math.max(8, top) + 'px');
+    if (!wasOpen) dropdown.classList.remove('open');
+  }
+  function repositionOpenDropdowns() {
+    document.querySelectorAll('.subject-dropdown.open').forEach(dd => {
+      const picker = dd.parentElement.querySelector('.subject-picker');
+      if (picker) positionSubjectDropdown(picker, dd);
+    });
+  }
+  function toggleSubjectPicker(picker) {
+    const dropdown = picker.parentElement.querySelector('.subject-dropdown');
+    if (!dropdown) return;
+    const shouldOpen = !dropdown.classList.contains('open');
+    document.querySelectorAll('.subject-dropdown').forEach(item => item.classList.remove('open'));
+    if (shouldOpen) {
+      dropdown.querySelectorAll('.subject-grid-button').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.subject === picker.dataset.subject);
+      });
+      positionSubjectDropdown(picker, dropdown);
+      dropdown.classList.add('open');
+    }
+  }
+
+  function getDayExams(day) {
+    return getExams()
+      .filter(exam => dayExamDateString(exam) === day.date)
+      .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+  }
+  function smallCardHtml(exam, index) {
+    const i = Math.min(index, 4);
+    const highlighted = String(exam.id) === highlightExamId ? ' highlight' : '';
+    return `<button type="button" class="stack-subject-card${highlighted}" style="--i:${i}; z-index:${40 - i}" data-exam-id="${escapeHtml(String(exam.id))}">
+      <span class="stack-subject-badge">${escapeHtml(subjectLabel(exam.name))}</span>
+      <span class="stack-subject-info">
+        <span class="stack-subject-name">${escapeHtml(exam.name)}</span>
+        <span class="stack-subject-time">${escapeHtml(formatDayExamTime(exam.start))} — ${escapeHtml(formatDayExamTime(exam.end))}</span>
+      </span>
+    </button>`;
+  }
+  function drawerSubjectHtml(exam) {
+    const highlighted = String(exam.id) === highlightExamId ? ' highlight' : '';
+    return `<div class="drawer-subject${highlighted}" data-exam-id="${escapeHtml(String(exam.id))}">
+      <span class="stack-subject-badge">${escapeHtml(subjectLabel(exam.name))}</span>
+      <div class="drawer-subject-info">
+        <div class="drawer-subject-name">${escapeHtml(exam.name)}</div>
+        <div class="drawer-subject-time">${escapeHtml(formatDayExamTime(exam.start))} — ${escapeHtml(formatDayExamTime(exam.end))}</div>
+      </div>
+      <mdui-button-icon class="day-subject-delete" data-id="${escapeHtml(String(exam.id))}" icon="delete_outline" title="删除科目"></mdui-button-icon>
+    </div>`;
+  }
+  function renderDrawerList(day) {
+    if (!drawerList) return;
+    const exams = getDayExams(day);
+    drawerList.innerHTML = exams.length
+      ? exams.map(drawerSubjectHtml).join('')
+      : '<div class="empty day-empty">当天暂无科目，点下方按钮添加</div>';
+    if (drawerDate) drawerDate.textContent = day.date || '--';
+  }
+  function renderDaySubjectCards(day) {
+    const stack = Array.from(examDays.querySelectorAll('.exam-day-column'))
+      .find(item => item.dataset.dayId === day.id);
+    if (!stack) return;
+    const exams = getDayExams(day);
+    const layer = stack.querySelector('.stack-subject-layer');
+    if (layer) layer.innerHTML = exams.map(smallCardHtml).join('');
+    const count = stack.querySelector('.stack-count');
+    if (count) count.textContent = exams.length + ' 个科目';
+    if (activeDayId === day.id) renderDrawerList(day);
+  }
+
+  function renderExamDays() {
+    examDays.innerHTML = examDayRecords.map((day, index) => `
+      <div class="exam-day-column exam-day-stack${activeDayId === day.id ? ' drawer-active' : ''}" data-day-id="${escapeHtml(day.id)}">
+        <div class="stack-deck">
+          <div class="stack-subject-layer"></div>
+          <div class="stack-front-card">
+            <div class="stack-front-head">
+              <span class="stack-front-title">第${index + 1}个考试日</span>
+              <mdui-button-icon class="day-delete" data-day-id="${escapeHtml(day.id)}" icon="delete_outline" title="删除该考试日" variant="standard"></mdui-button-icon>
+            </div>
+            <mdui-text-field class="day-date-input" label="考试日期" variant="outlined" type="date" value="${escapeHtml(day.date)}"></mdui-text-field>
+            <div class="stack-front-foot">
+              <span class="stack-count">0 个科目</span>
+              <mdui-button class="stack-view-btn" variant="text" data-view-day="${escapeHtml(day.id)}">查看全部</mdui-button>
+            </div>
+            <mdui-button class="day-add-subject" variant="tonal" icon="add">添加科目</mdui-button>
+          </div>
+        </div>
+      </div>
+    `).join('')
+      + '<mdui-button id="addExamDayBtn" class="add-exam-day-column" variant="tonal" icon="add">增加考试日</mdui-button>';
+    examDayRecords.forEach(renderDaySubjectCards);
+    if (window.updatePlanColumnScroll) window.updatePlanColumnScroll();
+  }
+
+  function openDrawerEditor() {
+    if (!drawerEditor || !drawerAddBtn) return;
+    drawerEditor.classList.add('open');
+    drawerAddBtn.classList.add('is-hidden');
+  }
+  function closeDrawerEditor() {
+    if (!drawerEditor || !drawerAddBtn) return;
+    drawerEditor.classList.remove('open');
+    drawerAddBtn.classList.remove('is-hidden');
+    drawerEditor.querySelectorAll('.day-time-input').forEach(input => { input.value = ''; });
+    const picker = drawerEditor.querySelector('.subject-picker');
+    if (picker) { picker.dataset.subject = ''; picker.textContent = '选择科目'; }
+    const dropdown = drawerEditor.querySelector('.subject-dropdown');
+    if (dropdown) dropdown.classList.remove('open');
+  }
+  function openDrawer(dayId, examId, openEditor) {
+    const day = examDayRecords.find(item => item.id === dayId);
+    if (!day || !drawer || !scrim) return;
+    activeDayId = dayId;
+    highlightExamId = examId || null;
+    examDays.querySelectorAll('.exam-day-column').forEach(stack => {
+      stack.classList.toggle('drawer-active', stack.dataset.dayId === dayId);
+    });
+    renderDrawerList(day);
+    if (openEditor) openDrawerEditor();
+    else closeDrawerEditor();
+    drawer.classList.add('open');
+    scrim.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    scrim.setAttribute('aria-hidden', 'false');
+  }
+  function closeDrawer() {
+    if (!drawer || !scrim) return;
+    examDays.querySelectorAll('.exam-day-column.drawer-active').forEach(stack => {
+      stack.classList.remove('drawer-active');
+    });
+    examDays.querySelectorAll('.stack-subject-card.highlight').forEach(card => {
+      card.classList.remove('highlight');
+    });
+    drawer.classList.remove('open');
+    scrim.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+    scrim.setAttribute('aria-hidden', 'true');
+    document.querySelectorAll('.subject-dropdown').forEach(dd => dd.classList.remove('open'));
+    closeDrawerEditor();
+    activeDayId = null;
+    highlightExamId = null;
+  }
+
+  function refreshDayRecords() {
+    const dates = Array.from(new Set(getExams().map(dayExamDateString).filter(Boolean))).sort();
+    examDayRecords = dates.map(createExamDayRecord);
+    if (!examDayRecords.length) examDayRecords.push(createExamDayRecord(dayLocalDateString(new Date())));
+  }
+
+  let examDayRecords = [];
+  refreshDayRecords();
+  renderExamDays();
+
+  // 对外暴露：导入/删除等改变考试数据后立即重建分天视图
+  window.refreshExamDays = () => {
+    refreshDayRecords();
+    renderExamDays();
+    closeDrawer();
+  };
+  const openPlanBtn = document.getElementById('openPlanBtn');
+  if (openPlanBtn) openPlanBtn.addEventListener('click', () => {
+    refreshDayRecords();
+    renderExamDays();
+    closeDrawer();
+  });
+  if (scrim) scrim.addEventListener('click', closeDrawer);
+  const drawerCloseBtn = document.getElementById('dayDrawerClose');
+  if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', closeDrawer);
+
+  // 复用已有自定义科目对话框：仅记录“从分天编辑器打开的自定义”，不改主科目下拉原有逻辑
+  const dayDialog = document.getElementById('customSubjectDialog');
+  const dayCustomInput = document.getElementById('customSubjectInput');
+  const dayConfirm = document.getElementById('customSubjectConfirm');
+  const dayCancel = document.getElementById('customSubjectCancel');
+  let dayPickerAwaitingCustom = false, dayActivePicker = null, dayPendingCustomName = '';
+
+  if (dayConfirm) dayConfirm.addEventListener('click', () => {
+    if (!dayPickerAwaitingCustom) return;
+    dayPendingCustomName = (dayCustomInput.value || '').trim();
+    if (dayPendingCustomName && dayActivePicker) {
+      dayActivePicker.dataset.subject = dayPendingCustomName;
+      dayActivePicker.textContent = '科目：' + dayPendingCustomName;
+    }
+    document.querySelectorAll('.subject-grid').forEach(grid => { grid.innerHTML = subjectGridHtml(); });
+  });
+  if (dayCancel) dayCancel.addEventListener('click', () => { dayPendingCustomName = ''; });
+  if (dayDialog) dayDialog.addEventListener('closed', () => {
+    if (dayPickerAwaitingCustom && dayActivePicker && dayPendingCustomName) {
+      dayActivePicker.dataset.subject = dayPendingCustomName;
+      dayActivePicker.textContent = '科目：' + dayPendingCustomName;
+    }
+    dayPickerAwaitingCustom = false;
+    dayActivePicker = null;
+    dayPendingCustomName = '';
+    document.querySelectorAll('.subject-grid').forEach(grid => { grid.innerHTML = subjectGridHtml(); });
+  });
+
+  examDays.addEventListener('click', (e) => {
+    const subjectCard = e.target.closest('.stack-subject-card');
+    if (subjectCard) {
+      const stack = subjectCard.closest('.exam-day-column');
+      if (stack) openDrawer(stack.dataset.dayId, subjectCard.dataset.examId, false);
+      return;
+    }
+
+    const viewBtn = e.target.closest('[data-view-day]');
+    if (viewBtn) { openDrawer(viewBtn.dataset.viewDay, null, false); return; }
+
+    const addExamDayButton = e.target.closest('.add-exam-day-column');
+    if (addExamDayButton) {
+      const dates = examDayRecords.map(day => day.date).sort();
+      const latestDate = dates[dates.length - 1] || dayLocalDateString(new Date());
+      const nextDate = new Date(latestDate + 'T12:00:00');
+      nextDate.setDate(nextDate.getDate() + 1);
+      examDayRecords.push(createExamDayRecord(dayLocalDateString(nextDate)));
+      renderExamDays();
+      return;
+    }
+
+    const deleteDayButton = e.target.closest('.day-delete');
+    if (deleteDayButton) {
+      const dayId = deleteDayButton.dataset.dayId;
+      const day = examDayRecords.find(item => item.id === dayId);
+      if (!day) return;
+      const remaining = getExams().filter(exam => dayExamDateString(exam) !== day.date);
+      saveExams(remaining);
+      examDayRecords = examDayRecords.filter(item => item.id !== dayId);
+      if (activeDayId === dayId) closeDrawer();
+      renderExamDays();
+      render();
+      return;
+    }
+
+    const field = e.target.closest('.day-date-input');
+    if (field) {
+      const input = field.shadowRoot && field.shadowRoot.querySelector('input[type="date"]');
+      if (input && input.showPicker) input.showPicker();
+      return;
+    }
+
+    // 卡片首页的「添加科目」直接拉开侧边栏并展开编辑器
+    const addButton = e.target.closest('.day-add-subject');
+    if (addButton) {
+      const stack = addButton.closest('.exam-day-column');
+      if (stack) openDrawer(stack.dataset.dayId, null, true);
+    }
+  });
+
+  if (drawer) drawer.addEventListener('click', (e) => {
+    const picker = e.target.closest('.subject-picker');
+    if (picker) { toggleSubjectPicker(picker); return; }
+
+    const subjectButton = e.target.closest('.subject-grid-button');
+    if (subjectButton) {
+      const dropdown = subjectButton.closest('.subject-dropdown');
+      const activePicker = dropdown.parentElement.querySelector('.subject-picker');
+      activePicker.dataset.subject = subjectButton.dataset.subject;
+      activePicker.textContent = '科目：' + subjectButton.dataset.subject;
+      dropdown.classList.remove('open');
+      return;
+    }
+
+    if (e.target.closest('.subject-grid-custom')) {
+      const dropdown = e.target.closest('.subject-dropdown');
+      dayActivePicker = dropdown.parentElement.querySelector('.subject-picker');
+      dayPickerAwaitingCustom = true;
+      dayPendingCustomName = '';
+      dropdown.classList.remove('open');
+      dayCustomInput.value = '';
+      setTimeout(() => { dayDialog.open = true; }, 80);
+      return;
+    }
+
+    if (e.target.closest('#drawerAddSubjectBtn')) { openDrawerEditor(); return; }
+    if (e.target.closest('.day-cancel-subject')) { closeDrawerEditor(); return; }
+
+    const deleteButton = e.target.closest('.day-subject-delete');
+    if (deleteButton) {
+      const id = deleteButton.dataset.id;
+      if (!id) return;
+      saveExams(getExams().filter(exam => String(exam.id) !== id));
+      const day = examDayRecords.find(item => item.id === activeDayId);
+      if (day) renderDaySubjectCards(day);
+      render();
+      return;
+    }
+
+    const confirmButton = e.target.closest('.day-confirm-subject');
+    if (!confirmButton || !drawerEditor) return;
+    const day = examDayRecords.find(item => item.id === activeDayId);
+    if (!day) return;
+    const name = drawerEditor.querySelector('.subject-picker').dataset.subject;
+    const timeInputs = drawerEditor.querySelectorAll('.day-time-input');
+    const startTime = timeInputs[0].value;
+    const endTime = timeInputs[1].value;
+
+    if (!day.date) { mdui.snackbar({ message: '请选择考试日期' }); return; }
+    if (!name) { mdui.snackbar({ message: '请选择科目' }); return; }
+    if (!startTime) { mdui.snackbar({ message: '请选择开始时间' }); return; }
+    if (!endTime) { mdui.snackbar({ message: '请选择结束时间' }); return; }
+
+    const start = day.date + 'T' + startTime;
+    const end = day.date + 'T' + endTime;
+    if (new Date(end).getTime() <= new Date(start).getTime()) {
+      mdui.snackbar({ message: '结束时间必须晚于开始时间' });
+      return;
+    }
+
+    const list = getExams();
+    list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start, end });
+    saveExams(list);
+    highlightExamId = null;
+    renderDaySubjectCards(day);
+    closeDrawerEditor();
+    render();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.day-subject-form')) return;
+    document.querySelectorAll('.subject-dropdown').forEach(item => item.classList.remove('open'));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('.subject-dropdown').forEach(item => item.classList.remove('open'));
+    if (drawer && drawer.classList.contains('open')) closeDrawer();
+  });
+  // 九宫格 fixed 浮层：滚动或缩放时跟随锚点重新定位
+  const planContentEl = document.querySelector('.plan-page-content');
+  if (planContentEl) planContentEl.addEventListener('scroll', repositionOpenDropdowns, { passive: true });
+  document.querySelectorAll('.plan-column').forEach(col => {
+    col.addEventListener('scroll', repositionOpenDropdowns, { passive: true });
+  });
+  examDays.addEventListener('scroll', repositionOpenDropdowns, { passive: true });
+  if (drawer) drawer.addEventListener('scroll', repositionOpenDropdowns, { passive: true });
+  window.addEventListener('resize', repositionOpenDropdowns);
+
+  examDays.addEventListener('change', (e) => {
+    if (!e.target.matches('.day-date-input')) return;
+    const card = e.target.closest('.exam-day-column');
+    const day = examDayRecords.find(item => item.id === card.dataset.dayId);
+    const newDate = e.target.value;
+    if (!newDate) { e.target.value = day.date; return; }
+    if (examDayRecords.some(item => item !== day && item.date === newDate)) {
+      e.target.value = day.date;
+      mdui.snackbar({ message: '该日期已存在考试日' });
+      return;
+    }
+    const previousDate = day.date;
+    const exams = getExams();
+    const updatedExams = exams.map(exam => {
+      if (dayExamDateString(exam) !== previousDate) return exam;
+      const start = new Date(exam.start);
+      const end = new Date(exam.end);
+      return {
+        ...exam,
+        start: newDate + 'T' + formatDayExamTime(start),
+        end: newDate + 'T' + formatDayExamTime(end)
+      };
+    });
+    if (updatedExams.some((exam, index) => exam !== exams[index])) saveExams(updatedExams);
+    day.date = newDate;
+    renderDaySubjectCards(day);
+    render();
+  });
+})();
+
+/* =========================================================
+   横屏两栏独立滚动：只在内容高度确实超过可视高度时启用滚动条
+   ========================================================= */
+(function initPlanColumnScroll() {
+  const inner = document.querySelector('.plan-inner');
+  if (!inner) return;
+  const columns = Array.from(inner.querySelectorAll('.plan-column'));
+  if (!columns.length) return;
+  const mq = window.matchMedia('(orientation: landscape) and (min-width: 900px)');
+
+  function updatePlanColumnScroll() {
+    const landscape = mq.matches;
+    columns.forEach(col => {
+      if (!landscape) {
+        col.classList.remove('column-scrollable');
+        col.removeAttribute('data-scroll');
+        return;
+      }
+      const needs = col.scrollHeight > col.clientHeight + 1;
+      // 状态未变时不改 class，避免滚动条出现/消失引起二次回流
+      if (needs !== col.classList.contains('column-scrollable')) {
+        col.classList.toggle('column-scrollable', needs);
+      }
+      col.setAttribute('data-scroll', needs ? 'yes' : 'no');
+    });
+  }
+
+  let scheduled = false;
+  function scheduleUpdate() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => { scheduled = false; updatePlanColumnScroll(); });
+  }
+
+  window.updatePlanColumnScroll = updatePlanColumnScroll;
+  window.addEventListener('resize', scheduleUpdate);
+  if (mq.addEventListener) mq.addEventListener('change', scheduleUpdate);
+  else if (mq.addListener) mq.addListener(scheduleUpdate);
+
+  const openBtn = document.getElementById('openPlanBtn');
+  if (openBtn) openBtn.addEventListener('click', () => setTimeout(updatePlanColumnScroll, 80));
+
+  // 卡片内容变化（导入、增删考试日等）后重新判断高度
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => scheduleUpdate());
+    inner.querySelectorAll('.card').forEach(card => ro.observe(card));
+  }
+  setTimeout(updatePlanColumnScroll, 120);
+})();
 </script>
 </body>
 </html>
