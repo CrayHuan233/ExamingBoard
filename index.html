@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no">
 <meta name="renderer" content="webkit">
-<title>合六考试看板</title>
+<title>考试看板</title>
 <link rel="icon" type="image/png" href="https://chn.picui.cn/8997/2026/11/22/6b02b269013fd.png">
 <link rel="stylesheet" href="https://unpkg.com/mdui@2/mdui.css">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
@@ -256,6 +256,138 @@ body.font-page-open { overflow: hidden; }
 .status.running { color: rgb(var(--mdui-color-primary)); }
 .status.ended   { color: var(--exam-ended); }
 
+#dashboardExamName {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 48px);
+  text-align: center;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 700;
+  color: rgb(var(--mdui-color-primary));
+  z-index: 2;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exam-info-title {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: rgb(var(--mdui-color-on-surface));
+}
+.exam-time-range {
+  text-align: center;
+  font-size: 15px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin: 0 0 12px;
+}
+#examCountdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+#examCountdown .main-label,
+#examCountdown .main-name,
+#examCountdown .exam-time-range,
+#examCountdown .status,
+#examCountdown .exam-schedule,
+#examCountdown .exam-no-plan {
+  width: 100%;
+  text-align: center;
+}
+#examCountdown .main-name {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#examCountdown .exam-schedule {
+  align-self: center;
+}
+#examCountdown.active-exam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+}
+#examCountdown.active-exam .main-name {
+  order: 1;
+  width: 100%;
+  font-size: clamp(34px, 5vw, 48px);
+  line-height: 1.12;
+  margin: 0 0 8px;
+  min-height: 0;
+}
+#examCountdown.active-exam .exam-time-range {
+  order: 2;
+  font-size: clamp(14px, 2vw, 17px);
+  margin: 0 0 14px;
+}
+#examCountdown.active-exam .main-label {
+  order: 3;
+  font-size: clamp(17px, 2.2vw, 20px);
+  margin: 0 0 10px;
+  color: rgb(var(--mdui-color-on-surface));
+}
+#examCountdown.active-exam .cd-row {
+  order: 4;
+  width: 100%;
+  max-width: 390px;
+  margin: 0;
+}
+#examCountdown.active-exam .cd-unit {
+  max-width: 118px;
+}
+.exam-schedule {
+  width: min(100%, 360px);
+  margin: 4px auto 0;
+  border-collapse: separate;
+  border-spacing: 8px 7px;
+  font-size: 15px;
+  table-layout: fixed;
+}
+.exam-schedule td {
+  padding: 0;
+  line-height: 1.25;
+}
+.exam-schedule td:first-child {
+  width: 50%;
+  text-align: right;
+  white-space: nowrap;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  border-right: 1px solid rgba(var(--mdui-color-outline-variant), .65);
+  padding-right: 10px;
+}
+.exam-schedule td:last-child {
+  width: 50%;
+  text-align: left;
+  padding-left: 2px;
+  font-weight: 700;
+}
+.exam-no-plan {
+  text-align: center;
+  font-size: 30px;
+  font-weight: 700;
+  color: rgb(var(--mdui-color-on-surface));
+  line-height: 1.3;
+}
+.exam-days-unit {
+  min-width: 150px;
+  padding: 18px 22px 14px;
+}
+.exam-days-unit .cd-num {
+  font-size: 52px;
+}
+
 /* ========== 按钮（使用 MDUI 默认圆角与高度） ========== */
 .btn-primary {
   width: 100%;
@@ -436,6 +568,7 @@ body.font-page-open { overflow: hidden; }
   font-weight: 600;
 }
 .exam-day-header mdui-text-field { flex: 1; min-width: 0; }
+.delete-exam-day { flex: 0 0 auto; }
 .day-subject-list {
   display: flex;
   flex-direction: column;
@@ -585,10 +718,36 @@ body.font-page-open { overflow: hidden; }
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  animation: reminder-overlay-enter 760ms cubic-bezier(.16, 1, .3, 1) both;
 }
 .reminder-overlay.fading {
   opacity: 0;
   transition: opacity 500ms ease;
+  animation: none;
+}
+.reminder-overlay::before {
+  content: '';
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from 170deg at 50% 50%,
+    transparent 0deg 145deg,
+    rgba(255,255,255,.2) 178deg,
+    transparent 210deg 360deg
+  );
+}
+.reminder-overlay.active::before {
+  animation: reminder-light-sweep 900ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.completion-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 999990;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .reminder-progress {
   position: absolute;
@@ -612,6 +771,25 @@ body.font-page-open { overflow: hidden; }
 @keyframes reminder-ring-shrink {
   to { stroke-dasharray: 0 1; }
 }
+@keyframes reminder-overlay-enter {
+  from {
+    opacity: 0;
+    clip-path: circle(0 at 50% 50%);
+    transform: scale(1.04);
+    filter: brightness(1.3) saturate(.75);
+  }
+  to {
+    opacity: 1;
+    clip-path: circle(150vmax at 50% 50%);
+    transform: scale(1);
+    filter: brightness(1) saturate(1);
+  }
+}
+@keyframes reminder-light-sweep {
+  0% { opacity: 0; transform: rotate(-35deg) scale(.7); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(20deg) scale(1); }
+}
 .reminder-content {
   position: relative;
   z-index: 1;
@@ -624,23 +802,41 @@ body.font-page-open { overflow: hidden; }
   max-height: 82vh;
   text-align: center;
   color: #fff;
+  animation: reminder-content-enter 680ms cubic-bezier(.16, 1, .3, 1) 60ms both;
 }
 .reminder-beijing-time {
   font-size: clamp(14px, 2.5vw, 22px);
   font-variant-numeric: tabular-nums;
+  animation: reminder-detail-enter 650ms cubic-bezier(.16, 1, .3, 1) 120ms both;
 }
 .reminder-title {
   font-size: clamp(34px, 8vw, 76px);
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
+  text-shadow: 0 8px 32px rgba(0,0,0,.2);
+  animation: reminder-title-enter 780ms cubic-bezier(.16, 1, .3, 1) 80ms both;
 }
 .reminder-message {
   font-size: clamp(20px, 4vw, 36px);
   line-height: 1.4;
   overflow-wrap: anywhere;
+  animation: reminder-detail-enter 680ms cubic-bezier(.16, 1, .3, 1) 200ms both;
 }
 .reminder-message[hidden] { display: none; }
+@keyframes reminder-content-enter {
+  from { transform: translateY(14px) scale(.97); }
+  to { transform: translateY(0) scale(1); }
+}
+@keyframes reminder-title-enter {
+  0% { opacity: 0; transform: translateY(28px) scale(.82) rotateX(-18deg); filter: blur(12px); }
+  72% { opacity: 1; transform: translateY(-3px) scale(1.035) rotateX(0); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes reminder-detail-enter {
+  from { opacity: 0; transform: translateY(12px); filter: blur(5px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
 
 .focus-main {
   position: absolute;
@@ -869,7 +1065,7 @@ body.font-page-open { overflow: hidden; }
     grid-column: 1;
     grid-row: 1 / 5;
     align-self: center;
-    margin: 0;
+    margin: 38px 0 0;
   }
   #dashboardPage .round-clock {
     width: min(100%, 460px);
@@ -921,6 +1117,33 @@ body.font-page-open { overflow: hidden; }
 @media (max-width: 480px) {
   body { padding: 76px 12px 0; }
   .card { padding: 22px 18px 18px; }
+  #dashboardPage .round-clock-wrap {
+    margin-top: 36px;
+  }
+  #dashboardExamName {
+    top: 12px;
+    max-width: calc(100% - 24px);
+    font-size: 16px;
+  }
+  #examCountdown.active-exam .main-name {
+    font-size: clamp(28px, 9vw, 36px);
+  }
+  #examCountdown.active-exam .exam-time-range {
+    font-size: 13px;
+  }
+  #examCountdown.active-exam .main-label {
+    font-size: 16px;
+  }
+  #examCountdown.active-exam .cd-row {
+    max-width: 300px;
+  }
+  #examCountdown.active-exam .cd-unit {
+    max-width: 96px;
+  }
+  .exam-schedule {
+    width: 100%;
+    font-size: 14px;
+  }
   .app-top-bar .brand { height: 17px; }
   .app-top-bar .brand-logo {
     height: 12px;
@@ -945,7 +1168,10 @@ body.font-page-open { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #morphLayer, .plan-page-content, .focus-overlay, .focus-pip, .focus-close, .focus-hint {
+  #morphLayer, .plan-page-content, .focus-overlay, .focus-pip, .focus-close, .focus-hint,
+  .reminder-overlay, .reminder-overlay::before, .reminder-content,
+  .reminder-beijing-time, .reminder-title, .reminder-message,
+  .reminder-overlay.active .reminder-progress-path {
     transition-duration: .01ms !important;
     animation: none !important;
   }
@@ -977,8 +1203,8 @@ body.font-page-open { overflow: hidden; }
 <!-- ==================== 顶栏 ==================== -->
 <mdui-top-app-bar class="app-top-bar" variant="small" scroll-behavior="shrink elevate">
   <div class="brand">
-    <img class="brand-logo" src="https://chn.picui.cn/8997/2026/11/21/6b01561562035.png" alt="考试看板标识">
-    <mdui-top-app-bar-title>| 合六考试看板</mdui-top-app-bar-title>
+    <img class="brand-logo" src="https://chn.picui.cn/8997/2026/11/29/6b0afafe9440d.png" alt="考试看板标识">
+    <mdui-top-app-bar-title>| 考试看板</mdui-top-app-bar-title>
   </div>
   <div style="flex-grow: 1"></div>
   <div class="top-bar-actions">
@@ -991,6 +1217,7 @@ body.font-page-open { overflow: hidden; }
   <!-- ==================== 主页（倒计时） ==================== -->
   <main id="dashboardPage" class="page active">
     <div class="card">
+      <div id="dashboardExamName"></div>
       <div class="round-clock-wrap" id="cdClock">
         <svg class="round-clock" id="roundClock" viewBox="0 0 400 400" role="img" aria-label="圆形实时时钟">
           <circle class="clock-face-border" cx="200" cy="200" r="186"></circle>
@@ -1009,12 +1236,15 @@ body.font-page-open { overflow: hidden; }
       <div id="examCountdown">
         <div class="main-label" id="mainLabel">当前状态</div>
         <div class="main-name waiting" id="mainName">暂无考试安排</div>
+        <div class="exam-time-range" id="examTimeRange" hidden></div>
         <div class="cd-row" id="cdRow">
           <div class="cd-unit"><div class="cd-num" id="cdB">00</div><div class="cd-text" id="cdBT">时</div></div>
           <div class="cd-unit"><div class="cd-num" id="cdC">00</div><div class="cd-text" id="cdCT">分</div></div>
           <div class="cd-unit"><div class="cd-num" id="cdD">00</div><div class="cd-text" id="cdDT">秒</div></div>
         </div>
-        <div class="status" id="status">请添加考试</div>
+        <table class="exam-schedule" id="examSchedule" hidden></table>
+        <div class="exam-no-plan" id="examNoPlan" hidden>无考试计划</div>
+        <div class="status" id="status" hidden></div>
       </div>
     </div>
   </main>
@@ -1057,6 +1287,7 @@ body.font-page-open { overflow: hidden; }
   </div>
 </div>
 
+<canvas id="completionConfetti" class="completion-confetti" aria-hidden="true"></canvas>
 <div id="reminderOverlay" class="reminder-overlay" aria-hidden="true" role="alert">
   <svg id="reminderProgress" class="reminder-progress" aria-hidden="true" preserveAspectRatio="none">
     <path id="reminderProgressPath" class="reminder-progress-path" pathLength="1"></path>
@@ -1139,12 +1370,32 @@ body.font-page-open { overflow: hidden; }
    网页全屏
    ========================================================= */
 const fullscreenBtn = document.getElementById('fullscreenBtn');
+let autoFullscreenRequestPending = false;
+
+async function enterFullscreen() {
+  if (document.fullscreenElement) return;
+  await document.documentElement.requestFullscreen();
+}
+
+async function requestExamStartFullscreen() {
+  if (document.fullscreenElement || autoFullscreenRequestPending) return;
+  autoFullscreenRequestPending = true;
+  try {
+    await enterFullscreen();
+  } catch (error) {
+    console.error('考试开始时自动全屏失败', error);
+    mdui.snackbar({ message: '浏览器限制了自动全屏，请点击右上角全屏按钮' });
+  } finally {
+    autoFullscreenRequestPending = false;
+  }
+}
+
 fullscreenBtn.addEventListener('click', async () => {
   try {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
     } else {
-      await document.documentElement.requestFullscreen();
+      await enterFullscreen();
     }
   } catch (error) {
     console.error('切换全屏失败', error);
@@ -1162,6 +1413,7 @@ document.addEventListener('fullscreenchange', () => {
    ========================================================= */
 const KEY = 'exam_schedule_v2';
 const PLAN_META_KEY = 'exam_plan_meta_v1';
+const FINAL_EXAM_CELEBRATION_KEY = 'exam_final_reminder_completed_v1';
 const DEFAULT_PLAN_NAME = '考试计划';
 const DEFAULT_REMINDERS = [
   { event: 'start', relation: 'before', minutes: 15, title: '距考试开始还有15分钟', subtitle: '' },
@@ -1240,6 +1492,27 @@ function saveExams(list) {
   localStorage.setItem(KEY, JSON.stringify(list));
 }
 
+function resetExpiredPlanCache() {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const hasExamTodayOrLater = getExams().some(exam => {
+    if (!exam || typeof exam !== 'object') return false;
+    const endMs = new Date(exam.end).getTime();
+    return Number.isFinite(endMs) && endMs > startOfToday.getTime();
+  });
+  if (hasExamTodayOrLater) return;
+
+  try {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(PLAN_META_KEY);
+    localStorage.removeItem(FINAL_EXAM_CELEBRATION_KEY);
+  } catch (error) {
+    console.error('重置已过期考试计划失败', error);
+  }
+}
+
+resetExpiredPlanCache();
+
 function parseImportedPlan(value) {
   let name = DEFAULT_PLAN_NAME;
   let exams;
@@ -1306,6 +1579,16 @@ const reminderTitle = document.getElementById('reminderTitle');
 const reminderMessage = document.getElementById('reminderMessage');
 const reminderQueue = [];
 const firedReminderKeys = new Set();
+const completionConfetti = document.getElementById('completionConfetti');
+let finalExamCelebration = null;
+try {
+  const storedCelebration = JSON.parse(localStorage.getItem(FINAL_EXAM_CELEBRATION_KEY));
+  if (storedCelebration && typeof storedCelebration === 'object') {
+    finalExamCelebration = storedCelebration;
+  }
+} catch (error) {
+  console.error('读取考试结束状态失败', error);
+}
 const beijingTimeFormatter = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
   timeStyle: 'medium',
@@ -1336,11 +1619,85 @@ function updateReminderClock() {
   reminderBeijingTime.textContent = beijingTimeFormatter.format(new Date());
 }
 
+let completionConfettiFrame = null;
+function startCompletionConfetti() {
+  const context = completionConfetti.getContext('2d');
+  if (!context) return;
+  if (completionConfettiFrame !== null) cancelAnimationFrame(completionConfettiFrame);
+
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  completionConfetti.width = width * scale;
+  completionConfetti.height = height * scale;
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+
+  const colors = ['#F38020', '#7B61FF', '#22C55E', '#38BDF8', '#FACC15'];
+  const pieces = Array.from({ length: 140 }, () => ({
+    x: Math.random() * width,
+    y: -Math.random() * height * 0.6,
+    vx: (Math.random() - 0.5) * 2.8,
+    vy: 2 + Math.random() * 4,
+    size: 5 + Math.random() * 7,
+    rotation: Math.random() * Math.PI * 2,
+    spin: (Math.random() - 0.5) * 0.16,
+    color: colors[Math.floor(Math.random() * colors.length)],
+  }));
+  const startedAt = performance.now();
+
+  function drawConfetti(now) {
+    context.clearRect(0, 0, width, height);
+    pieces.forEach(piece => {
+      piece.x += piece.vx;
+      piece.y += piece.vy;
+      piece.vy += 0.025;
+      piece.rotation += piece.spin;
+      context.save();
+      context.translate(piece.x, piece.y);
+      context.rotate(piece.rotation);
+      context.fillStyle = piece.color;
+      context.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size * 0.65);
+      context.restore();
+    });
+
+    if (now - startedAt < 5000 && pieces.some(piece => piece.y < height + 20)) {
+      completionConfettiFrame = requestAnimationFrame(drawConfetti);
+    } else {
+      context.clearRect(0, 0, width, height);
+      completionConfettiFrame = null;
+    }
+  }
+
+  completionConfettiFrame = requestAnimationFrame(drawConfetti);
+}
+
+function completeFinalExamReminder(reminder) {
+  const now = Date.now();
+  const date = localDateString(new Date(now));
+  if (!reminder.finalExamId
+    || !Number.isFinite(reminder.finalExamEndMs)
+    || localDateString(new Date(reminder.finalExamEndMs)) !== date) return;
+
+  finalExamCelebration = {
+    date,
+    examId: reminder.finalExamId,
+    endMs: reminder.finalExamEndMs,
+  };
+  try {
+    localStorage.setItem(FINAL_EXAM_CELEBRATION_KEY, JSON.stringify(finalExamCelebration));
+  } catch (error) {
+    console.error('保存考试结束状态失败', error);
+  }
+  startCompletionConfetti();
+  render();
+}
+
 function showNextReminder() {
   if (reminderIsActive || reminderQueue.length === 0) return;
   const reminder = reminderQueue.shift();
   reminderIsActive = true;
   reminderOverlay.classList.remove('active', 'fading');
+  void reminderOverlay.offsetWidth;
   updateReminderProgressPath();
   reminderProgressPath.style.animation = 'none';
   void reminderProgress.getBoundingClientRect();
@@ -1361,6 +1718,7 @@ function showNextReminder() {
       clearInterval(reminderClockTimer);
       reminderClockTimer = null;
       reminderIsActive = false;
+      if (reminder.isFinalExamEndReminder) completeFinalExamReminder(reminder);
       showNextReminder();
     }, 500);
   }, 5000);
@@ -1374,7 +1732,17 @@ function checkDueReminders(now) {
 
   const reminders = getPlanMetadata().reminders;
   if (reminders.length === 0) return;
-  const exams = createExamSnapshot(now).exams;
+  const { exams, finalExam } = createExamSnapshot(now);
+  const finalEndReminderIndex = reminders.reduce((selectedIndex, reminder, index) => {
+    if (reminder.event !== 'end' || reminder.relation === 'before') return selectedIndex;
+    if (selectedIndex < 0) return index;
+    const selected = reminders[selectedIndex];
+    const priority = reminder.relation === 'at' ? 0 : reminder.minutes;
+    const selectedPriority = selected.relation === 'at' ? 0 : selected.minutes;
+    return priority < selectedPriority || (priority === selectedPriority && index > selectedIndex)
+      ? index
+      : selectedIndex;
+  }, -1);
 
   exams.forEach((exam, examIndex) => {
     reminders.forEach((reminder, reminderIndex) => {
@@ -1388,6 +1756,11 @@ function checkDueReminders(now) {
       reminderQueue.push({
         title: reminder.title.trim() || getDefaultReminderTitle(reminder),
         subtitle: reminder.subtitle,
+        isFinalExamEndReminder: Boolean(finalExam
+          && exam.id === finalExam.id
+          && reminderIndex === finalEndReminderIndex),
+        finalExamId: finalExam?.id,
+        finalExamEndMs: finalExam?.endMs,
       });
     });
   });
@@ -1458,6 +1831,11 @@ function createExamSnapshot(now) {
       && Number.isFinite(ex.endMs)
       && ex.endMs > ex.startMs)
     .sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+  const finalExam = exams.reduce((latest, exam) =>
+    !latest || exam.endMs > latest.endMs
+      || (exam.endMs === latest.endMs && exam.startMs > latest.startMs)
+      ? exam
+      : latest, null);
 
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
@@ -1469,13 +1847,58 @@ function createExamSnapshot(now) {
       && ex.endMs > startOfToday.getTime());
   const running = todayUnfinishedExams.find(ex => getPhase(ex.startMs, ex.endMs, now) === 'running');
   const upcoming = todayUnfinishedExams.find(ex => getPhase(ex.startMs, ex.endMs, now) === 'waiting');
-  const target = running || upcoming || null;
+  const todayExams = exams.filter(ex =>
+    ex.startMs < startOfTomorrow.getTime()
+      && ex.endMs > startOfToday.getTime());
+  const startOfTomorrowExams = startOfTomorrow.getTime();
+  const endOfTomorrowExams = new Date(startOfTomorrow);
+  endOfTomorrowExams.setDate(endOfTomorrowExams.getDate() + 1);
+  const tomorrowExams = exams.filter(ex =>
+    ex.startMs < endOfTomorrowExams.getTime()
+      && ex.endMs > startOfTomorrowExams);
+  const todayRemainingExams = todayExams.filter(ex => ex.endMs > now);
+  const nextThirtyMs = now + 30 * 60 * 1000;
+  const target = running
+    || todayUnfinishedExams.find(ex =>
+      ex.startMs > now && ex.startMs <= nextThirtyMs)
+    || null;
+  const hasExamInNextThirty = Boolean(target);
+  const firstFutureExam = exams.find(ex => ex.startMs > now);
+  let mode = 'no-plan';
+  if (exams.length > 0) {
+    if (hasExamInNextThirty) mode = 'active';
+    else if (todayRemainingExams.length > 0) mode = 'today-finished';
+    else if (tomorrowExams.length > 0) mode = 'next-day';
+    else mode = 'future';
+  }
 
   return {
     exams,
+    finalExam,
     target,
     progress: target ? getExamProgress(target, now) : null,
+    todayExams,
+    tomorrowExams,
+    firstFutureExam,
+    mode,
   };
+}
+
+let previousExamPhases = new Map();
+let hasExamPhaseBaseline = false;
+function detectExamStarts(snapshot, now) {
+  const currentExamPhases = new Map();
+  snapshot.exams.forEach(exam => {
+    const phase = getPhase(exam.startMs, exam.endMs, now);
+    if (hasExamPhaseBaseline
+      && phase === 'running'
+      && previousExamPhases.get(exam.id) === 'waiting') {
+      void requestExamStartFullscreen();
+    }
+    currentExamPhases.set(exam.id, phase);
+  });
+  previousExamPhases = currentExamPhases;
+  hasExamPhaseBaseline = true;
 }
 
 /* =========================================================
@@ -1500,9 +1923,14 @@ function updateClock() {
 }
 
 function renderMain(snapshot) {
+  const examCountdown = document.getElementById('examCountdown');
   const cdRow = document.getElementById('cdRow');
   const mainName  = document.getElementById('mainName');
   const mainLabel = document.getElementById('mainLabel');
+  const examTimeRange = document.getElementById('examTimeRange');
+  const examSchedule = document.getElementById('examSchedule');
+  const examNoPlan = document.getElementById('examNoPlan');
+  const dashboardExamName = document.getElementById('dashboardExamName');
   const status    = document.getElementById('status');
   const cdB = document.getElementById('cdB');
   const cdC = document.getElementById('cdC');
@@ -1511,42 +1939,123 @@ function renderMain(snapshot) {
   const cdCT = document.getElementById('cdCT');
   const cdDT = document.getElementById('cdDT');
   if (!mainName) return;
-  cdRow.hidden = !snapshot.target;
+  const planName = getPlanMetadata().name;
+  examCountdown.classList.remove('active-exam');
+  cdRow.style.gridTemplateColumns = '';
+  cdRow.querySelectorAll('.cd-unit').forEach(unit => {
+    unit.hidden = false;
+    unit.classList.remove('exam-days-unit');
+  });
+  dashboardExamName.textContent = snapshot.mode === 'no-plan' ? '' : planName;
+  dashboardExamName.hidden = snapshot.mode === 'no-plan';
+  cdRow.hidden = true;
+  examTimeRange.hidden = true;
+  examSchedule.hidden = true;
+  examNoPlan.hidden = true;
+  status.hidden = false;
+  mainName.hidden = false;
+  mainLabel.hidden = false;
 
-  if (!snapshot.target) {
-    mainName.textContent = '暂无考试安排';
-    mainName.className = 'main-name waiting';
-    mainLabel.textContent = '当前状态';
-    status.textContent = '请添加考试';
-    status.className = 'status';
-    cdB.textContent = '00'; cdC.textContent = '00'; cdD.textContent = '00';
-    cdBT.textContent = '时';
-    cdCT.textContent = '分'; cdDT.textContent = '秒';
-    [cdB, cdC, cdD].forEach(e => e.className = 'cd-num');
+  if (snapshot.mode === 'no-plan') {
+    mainName.hidden = true;
+    mainLabel.hidden = true;
+    status.hidden = true;
+    examNoPlan.hidden = false;
     return;
   }
 
-  const { target, progress } = snapshot;
-  const { phase, parts, label, status: statusText, urgent } = progress;
-  mainName.textContent = target.name;
-  mainName.className = 'main-name ' + phase;
-  mainLabel.textContent = label;
-  status.textContent = statusText;
-  status.className = 'status ' + phase;
-  cdB.textContent = pad(parts.hrs);
-  cdC.textContent = pad(parts.mins);
-  cdD.textContent = pad(parts.secs);
-  cdBT.textContent = '时';
-  cdCT.textContent = '分';
-  cdDT.textContent = '秒';
-  [cdB, cdC, cdD].forEach(e => {
-    e.className = 'cd-num' + (urgent ? ' urgent' : phase === 'running' ? ' running' : '');
-  });
+  if (snapshot.mode === 'exam-finished') {
+    mainName.hidden = true;
+    mainLabel.hidden = true;
+    status.hidden = true;
+    examNoPlan.textContent = '考试结束！';
+    examNoPlan.hidden = false;
+    return;
+  }
+
+  if (snapshot.mode === 'active' && snapshot.target && snapshot.progress) {
+    const { target, progress } = snapshot;
+    const { phase, parts, urgent } = progress;
+    examCountdown.classList.add('active-exam');
+    mainName.textContent = target.name;
+    mainName.className = 'main-name ' + phase;
+    mainName.hidden = false;
+    examTimeRange.textContent =
+      `${formatExamTime(target.start)}-${formatExamTime(target.end)}`;
+    examTimeRange.hidden = false;
+    mainLabel.textContent = phase === 'running'
+      ? '距考试结束还有'
+      : '距考试开始还有';
+    mainLabel.hidden = false;
+    cdRow.hidden = false;
+    cdB.textContent = pad(parts.hrs);
+    cdC.textContent = pad(parts.mins);
+    cdD.textContent = pad(parts.secs);
+    cdBT.textContent = '时';
+    cdCT.textContent = '分';
+    cdDT.textContent = '秒';
+    [cdB, cdC, cdD].forEach(e => {
+      e.className = 'cd-num' + (urgent ? ' urgent' : phase === 'running' ? ' running' : '');
+    });
+    status.textContent = '';
+    status.hidden = true;
+    return;
+  }
+
+  if (snapshot.mode === 'today-finished') {
+    mainLabel.hidden = true;
+    mainName.hidden = false;
+    mainName.textContent = '时间安排';
+    mainName.className = 'main-name';
+    status.hidden = true;
+    examSchedule.hidden = false;
+    examSchedule.innerHTML =
+      '<tbody>' + snapshot.todayExams
+        .slice()
+        .sort((a, b) => a.startMs - b.startMs)
+        .map(ex => `<tr><td>${escapeHtml(formatExamTime(ex.start))}-${escapeHtml(formatExamTime(ex.end))}</td><td>${escapeHtml(ex.name)}</td></tr>`)
+        .join('') + '</tbody>';
+    return;
+  }
+
+  if (snapshot.mode === 'next-day') {
+    mainLabel.hidden = true;
+    mainName.hidden = false;
+    mainName.textContent = '时间安排';
+    mainName.className = 'main-name';
+    status.hidden = true;
+    examSchedule.hidden = false;
+    examSchedule.innerHTML =
+      '<tbody>' + snapshot.tomorrowExams
+        .slice()
+        .sort((a, b) => a.startMs - b.startMs)
+        .map(ex => `<tr><td>${escapeHtml(formatExamTime(ex.start))}-${escapeHtml(formatExamTime(ex.end))}</td><td>${escapeHtml(ex.name)}</td></tr>`)
+        .join('') + '</tbody>'; 
+    return;
+  }
+
+  if (snapshot.mode === 'future') {
+    mainLabel.hidden = true;
+    mainName.hidden = true;
+    status.hidden = true;
+    cdRow.hidden = true;
+    examNoPlan.textContent = '考试未开始';
+    examNoPlan.hidden = false;
+  }
 }
 
 function render() {
   const now = Date.now();
   const snapshot = createExamSnapshot(now);
+  detectExamStarts(snapshot, now);
+  if (finalExamCelebration
+    && snapshot.finalExam
+    && finalExamCelebration.date === localDateString(new Date(now))
+    && finalExamCelebration.examId === snapshot.finalExam.id
+    && finalExamCelebration.endMs === snapshot.finalExam.endMs
+    && snapshot.finalExam.endMs <= now) {
+    snapshot.mode = 'exam-finished';
+  }
   renderMain(snapshot);
   if (focusMode.active) renderFocus(snapshot, now);
   checkDueReminders(now);
@@ -1894,25 +2403,46 @@ document.addEventListener('visibilitychange', () => {
     return plan;
   }
 
-  function exportPlan() {
+  async function exportPlan() {
     const plan = getPlanForSave();
     const payload = { version: 2, ...plan };
     const filename = plan.name.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_').replace(/[. ]+$/g, '') || DEFAULT_PLAN_NAME;
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    try {
-      savePlanMetadata({ name: plan.name, reminders: plan.reminders });
-      planNameInput.value = plan.name;
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename + '.json';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      editSnapshot = null;
-    } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (typeof window.showSaveFilePicker === 'function') {
+      let fileHandle;
+      try {
+        fileHandle = await window.showSaveFilePicker({
+          suggestedName: filename + '.json',
+          types: [{
+            description: 'JSON 考试计划',
+            accept: { 'application/json': ['.json'] },
+          }],
+        });
+      } catch (error) {
+        if (error?.name === 'AbortError') return false;
+        throw error;
+      }
+      const writable = await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+    } else {
+      const url = URL.createObjectURL(blob);
+      try {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename + '.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
     }
+
+    savePlanMetadata({ name: plan.name, reminders: plan.reminders });
+    planNameInput.value = plan.name;
+    editSnapshot = null;
+    return true;
   }
 
   openBtn.addEventListener('click', () => {
@@ -1929,10 +2459,9 @@ document.addEventListener('visibilitychange', () => {
     }
   });
 
-  savePlanAsBtn.addEventListener('click', () => {
+  savePlanAsBtn.addEventListener('click', async () => {
     try {
-      exportPlan();
-      returnToHome();
+      if (await exportPlan()) returnToHome();
     } catch (error) {
       showPlanError(error);
     }
@@ -2266,6 +2795,7 @@ examDays.addEventListener('click', (e) => {
     lastSubjectValue = selectedSubject;
     activeSubjectPicker.textContent = '科目：' + selectedSubject;
     dropdown.classList.remove('open');
+    updateMissingExamTime(activeSubjectPicker.closest('.exam-day-column'));
     return;
   }
 
@@ -2313,6 +2843,7 @@ customDialog.addEventListener('closed', () => {
     if (activeSubjectPicker) {
       activeSubjectPicker.dataset.subject = pendingCustomSubject;
       activeSubjectPicker.textContent = '科目：' + pendingCustomSubject;
+      updateMissingExamTime(activeSubjectPicker.closest('.exam-day-column'));
     }
     let customItem = subjectSelect.querySelector('mdui-menu-item[value="__custom_value__"]');
     if (!customItem) {
@@ -2352,6 +2883,90 @@ customDialog.addEventListener('cancel', () => {
 
 function getSelectedSubject(picker) {
   return picker?.dataset.subject || '';
+}
+
+const SUBJECT_DURATION_MINUTES = new Map([
+  ['语文', 150],
+  ['数学', 120],
+  ['英语', 120],
+  ['政治', 75],
+  ['历史', 75],
+  ['地理', 75],
+  ['物理', 75],
+  ['化学', 75],
+  ['生物', 75],
+]);
+
+function shiftTime(value, minutes) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  if (!match) return '';
+  const totalMinutes = Number(match[1]) * 60 + Number(match[2]) + minutes;
+  if (totalMinutes < 0 || totalMinutes >= 24 * 60) return '';
+  return `${pad(Math.floor(totalMinutes / 60))}:${pad(totalMinutes % 60)}`;
+}
+
+function updateMissingExamTime(card, changedField = null) {
+  if (!card) return;
+  const subject = getSelectedSubject(card.querySelector('.subject-picker'));
+  const duration = SUBJECT_DURATION_MINUTES.get(subject);
+  const [startField, endField] = card.querySelectorAll('.day-time-input');
+  if (!duration) {
+    [startField, endField].forEach(field => {
+      if (field.dataset.durationAutofilled) {
+        field.value = '';
+        delete field.dataset.durationAutofilled;
+      }
+    });
+    return;
+  }
+
+  if (changedField) {
+    delete changedField.dataset.durationAutofilled;
+    const derivedField = changedField === startField ? endField : startField;
+    if (derivedField.dataset.durationAutofilled && changedField.value) {
+      const derivedTime = shiftTime(changedField.value,
+        changedField === startField ? duration : -duration);
+      if (derivedTime) derivedField.value = derivedTime;
+      else {
+        derivedField.value = '';
+        delete derivedField.dataset.durationAutofilled;
+      }
+      return;
+    }
+  }
+
+  if (endField.dataset.durationAutofilled && startField.value) {
+    const endTime = shiftTime(startField.value, duration);
+    if (endTime) endField.value = endTime;
+    else {
+      endField.value = '';
+      delete endField.dataset.durationAutofilled;
+    }
+    return;
+  }
+  if (startField.dataset.durationAutofilled && endField.value) {
+    const startTime = shiftTime(endField.value, -duration);
+    if (startTime) startField.value = startTime;
+    else {
+      startField.value = '';
+      delete startField.dataset.durationAutofilled;
+    }
+    return;
+  }
+
+  if (startField.value && !endField.value) {
+    const endTime = shiftTime(startField.value, duration);
+    if (endTime) {
+      endField.value = endTime;
+      endField.dataset.durationAutofilled = 'true';
+    }
+  } else if (endField.value && !startField.value) {
+    const startTime = shiftTime(endField.value, -duration);
+    if (startTime) {
+      startField.value = startTime;
+      startField.dataset.durationAutofilled = 'true';
+    }
+  }
 }
 
 function localDateString(date) {
@@ -2395,8 +3010,9 @@ function renderExamDays() {
   const columns = examDayRecords.map((day, index) => `
     <div class="exam-day-column" data-day-id="${escapeHtml(day.id)}">
       <div class="exam-day-header">
-        <span class="exam-day-label">第${index + 1}个考试日</span>
+        <span class="exam-day-label">第${index + 1}天</span>
         <mdui-text-field class="day-date-input" label="考试日期" variant="outlined" type="date" value="${escapeHtml(day.date)}"></mdui-text-field>
+        <mdui-button-icon class="delete-exam-day" icon="delete_outline" title="删除考试日" aria-label="删除考试日"></mdui-button-icon>
       </div>
       <div class="day-subject-list"></div>
       <div class="day-subject-editor">
@@ -2424,7 +3040,25 @@ function renderExamDays() {
     </div>
   `).join('');
   examDays.innerHTML = columns + '<mdui-button id="addExamDayBtn" class="add-exam-day-column" variant="tonal" icon="add">增加考试日</mdui-button>';
-  examDayRecords.forEach(renderDaySubjectCards);
+  examDayRecords.forEach(day => {
+    renderDaySubjectCards(day);
+    const card = examDays.querySelector(`.exam-day-column[data-day-id="${day.id}"]`);
+    card?.querySelectorAll('.day-time-input').forEach(field => {
+      if (field.dataset.durationListenerAttached) return;
+      field.dataset.durationListenerAttached = 'true';
+      const handleTimeChange = event => {
+        if (event.target !== field && typeof event.target.value === 'string') {
+          field.value = event.target.value;
+        }
+        updateMissingExamTime(card, field);
+      };
+      field.addEventListener('input', handleTimeChange);
+      field.addEventListener('change', handleTimeChange);
+      const nativeInput = field.shadowRoot?.querySelector('input[type="time"]');
+      nativeInput?.addEventListener('input', handleTimeChange);
+      nativeInput?.addEventListener('change', handleTimeChange);
+    });
+  });
 }
 
 function getDayInput(card, selector) {
@@ -2442,6 +3076,10 @@ syncExamDayRecords();
 renderExamDays();
 
 examDays.addEventListener('change', (e) => {
+  if (e.target.matches('.day-time-input')) {
+    updateMissingExamTime(e.target.closest('.exam-day-column'), e.target);
+    return;
+  }
   if (!e.target.matches('.day-date-input')) return;
   const card = e.target.closest('.exam-day-column');
   const day = examDayRecords.find(item => item.id === card.dataset.dayId);
@@ -2473,7 +3111,28 @@ examDays.addEventListener('change', (e) => {
   render();
 });
 
+examDays.addEventListener('input', (e) => {
+  if (!e.target.matches('.day-time-input')) return;
+  updateMissingExamTime(e.target.closest('.exam-day-column'), e.target);
+});
+
 examDays.addEventListener('click', (e) => {
+  const deleteDayButton = e.target.closest('.delete-exam-day');
+  if (deleteDayButton) {
+    const card = deleteDayButton.closest('.exam-day-column');
+    const day = examDayRecords.find(item => item.id === card.dataset.dayId);
+    if (!day) return;
+    const exams = getExams();
+    const dayExams = exams.filter(exam => examDateString(exam) === day.date);
+    if (dayExams.length > 0
+      && !window.confirm(`删除考试日 ${day.date} 及其 ${dayExams.length} 场考试？`)) return;
+    saveExams(exams.filter(exam => examDateString(exam) !== day.date));
+    examDayRecords = examDayRecords.filter(item => item.id !== day.id);
+    renderExamDays();
+    render();
+    return;
+  }
+
   const addExamDayButton = e.target.closest('.add-exam-day-column');
   if (addExamDayButton) {
     const dates = examDayRecords.map(day => day.date).sort();
@@ -2506,7 +3165,10 @@ examDays.addEventListener('click', (e) => {
     const card = cancelButton.closest('.exam-day-column');
     card.querySelector('.day-subject-editor').classList.remove('open');
     card.querySelector('.day-add-subject').classList.remove('is-hidden');
-    card.querySelectorAll('.day-time-input').forEach(input => { input.value = ''; });
+    card.querySelectorAll('.day-time-input').forEach(input => {
+      input.value = '';
+      delete input.dataset.durationAutofilled;
+    });
     const picker = card.querySelector('.subject-picker');
     picker.dataset.subject = '';
     picker.textContent = '选择科目';
@@ -2552,7 +3214,10 @@ examDays.addEventListener('click', (e) => {
   renderDaySubjectCards(day);
   card.querySelector('.day-subject-editor').classList.remove('open');
   card.querySelector('.day-add-subject').classList.remove('is-hidden');
-  card.querySelectorAll('.day-time-input').forEach(input => { input.value = ''; });
+  card.querySelectorAll('.day-time-input').forEach(input => {
+    input.value = '';
+    delete input.dataset.durationAutofilled;
+  });
   const picker = card.querySelector('.subject-picker');
   picker.dataset.subject = '';
   picker.textContent = '选择科目';
