@@ -2388,7 +2388,7 @@ function renderMain(snapshot, now) {
   if (snapshot.mode === 'today-finished') {
     mainLabel.hidden = true;
     mainName.hidden = false;
-    mainName.textContent = '时间安排';
+    mainName.textContent = '场次时间表';
     mainName.className = 'main-name schedule-title';
     examScheduleDate.textContent = formatScheduleDate(snapshot.todayDate);
     examScheduleDate.hidden = false;
@@ -2406,7 +2406,7 @@ function renderMain(snapshot, now) {
   if (snapshot.mode === 'next-day') {
     mainLabel.hidden = true;
     mainName.hidden = false;
-    mainName.textContent = '时间安排';
+    mainName.textContent = '场次时间表';
     mainName.className = 'main-name schedule-title';
     examScheduleDate.textContent = formatScheduleDate(snapshot.tomorrowDate);
     examScheduleDate.hidden = false;
