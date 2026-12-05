@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no">
 <meta name="renderer" content="webkit">
 <title>考试看板</title>
-<link rel="icon" type="image/png" href="https://chn.picui.cn/8997/2026/11/22/6b02b269013fd.png">
+<link rel="icon" type="image/png" href="./src/favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/mdui@2/mdui.css">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <script src="https://unpkg.com/mdui@2/mdui.global.js"></script>
@@ -408,6 +408,13 @@ body.font-page-open { overflow: hidden; }
   padding-left: 2px;
   font-weight: 700;
 }
+.schedule-duration {
+  margin-left: 4px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-size: .82em;
+  font-weight: 400;
+  white-space: nowrap;
+}
 .exam-no-plan {
   text-align: center;
   font-size: 30px;
@@ -515,7 +522,7 @@ body.font-page-open { overflow: hidden; }
 .reminder-add-button { margin-top: 12px; }
 .plan-actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 .plan-actions mdui-button { min-width: 0; }
@@ -811,6 +818,21 @@ body.font-page-open { overflow: hidden; }
 .reminder-overlay.fading {
   animation: reminder-overlay-exit 460ms cubic-bezier(.55, .05, .8, .4) both;
 }
+.reminder-overlay.prewarming {
+  opacity: 0 !important;
+  visibility: visible;
+  pointer-events: none;
+}
+.reminder-overlay.prewarming,
+.reminder-overlay.prewarming::before,
+.reminder-overlay.prewarming::after,
+.reminder-overlay.prewarming .reminder-progress-path,
+.reminder-overlay.prewarming .reminder-content,
+.reminder-overlay.prewarming .reminder-beijing-time,
+.reminder-overlay.prewarming .reminder-title,
+.reminder-overlay.prewarming .reminder-message {
+  animation-play-state: paused !important;
+}
 .reminder-overlay::before {
   content: '';
   position: absolute;
@@ -947,11 +969,15 @@ body.font-page-open { overflow: hidden; }
   max-height: 82vh;
   text-align: center;
   color: #fff;
+}
+.reminder-overlay.active .reminder-content {
   animation: reminder-content-enter 700ms cubic-bezier(.16, 1, .3, 1) 80ms both;
 }
 .reminder-beijing-time {
   font-size: clamp(14px, 2.5vw, 22px);
   font-variant-numeric: tabular-nums;
+}
+.reminder-overlay.active .reminder-beijing-time {
   animation: reminder-time-enter 560ms cubic-bezier(.2, .8, .2, 1) 140ms both;
 }
 .reminder-title {
@@ -960,12 +986,16 @@ body.font-page-open { overflow: hidden; }
   line-height: 1.2;
   overflow-wrap: anywhere;
   text-shadow: 0 8px 32px rgba(0,0,0,.2);
+}
+.reminder-overlay.active .reminder-title {
   animation: reminder-title-enter 720ms cubic-bezier(.16, 1, .3, 1) 220ms both;
 }
 .reminder-message {
   font-size: clamp(20px, 4vw, 36px);
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+.reminder-overlay.active .reminder-message {
   animation: reminder-message-enter 600ms cubic-bezier(.16, 1, .3, 1) 360ms both;
 }
 .reminder-overlay.fading .reminder-content {
@@ -1418,7 +1448,7 @@ body.font-page-open { overflow: hidden; }
 <!-- ==================== 顶栏 ==================== -->
 <mdui-top-app-bar class="app-top-bar" variant="small" scroll-behavior="shrink elevate">
   <div class="brand">
-    <img class="brand-logo" src="https://chn.picui.cn/8997/2026/11/29/6b0afafe9440d.png" alt="考试看板标识">
+    <img class="brand-logo" src="./src/brand-logo.png" alt="考试看板标识">
     <mdui-top-app-bar-title>| 考试看板</mdui-top-app-bar-title>
   </div>
   <div style="flex-grow: 1"></div>
@@ -1525,6 +1555,7 @@ body.font-page-open { overflow: hidden; }
     <div class="plan-inner">
       <div class="plan-actions" aria-label="考试计划操作">
         <mdui-button id="savePlanAsBtn" variant="outlined" icon="download">另存为</mdui-button>
+        <mdui-button id="saveOfflineHtmlBtn" variant="outlined" icon="download">离线版 HTML</mdui-button>
         <mdui-button id="importPlanBtn" variant="outlined" icon="upload">导入</mdui-button>
         <mdui-button id="cancelPlanBtn" variant="outlined">取消</mdui-button>
         <mdui-button id="savePlanBtn" variant="filled" icon="save">保存</mdui-button>
@@ -1626,13 +1657,13 @@ async function enterFullscreen() {
   await document.documentElement.requestFullscreen();
 }
 
-async function requestExamStartFullscreen() {
+async function requestExamFullscreen() {
   if (document.fullscreenElement || autoFullscreenRequestPending) return;
   autoFullscreenRequestPending = true;
   try {
     await enterFullscreen();
   } catch (error) {
-    console.error('考试开始时自动全屏失败', error);
+    console.error('进入考试全屏失败', error);
     mdui.snackbar({ message: '浏览器限制了自动全屏，请点击右上角全屏按钮' });
   } finally {
     autoFullscreenRequestPending = false;
@@ -1671,8 +1702,23 @@ const DEFAULT_REMINDERS = [
   { event: 'end', relation: 'before', minutes: 15, title: '距考试结束还有15分钟', subtitle: '' },
   { event: 'end', relation: 'at', minutes: 0, title: '考试结束', subtitle: '' },
 ];
+const offlinePlanDataElement = document.getElementById('offlinePlanData');
+const offlineExportMode = Boolean(offlinePlanDataElement);
+let offlineExportData = null;
+let offlineExportPlan = null;
+if (offlineExportMode) {
+  try {
+    offlineExportData = JSON.parse(offlinePlanDataElement.textContent);
+    offlineExportPlan = parseImportedPlan(offlineExportData);
+  } catch (error) {
+    console.error('读取离线考试计划失败', error);
+    throw error;
+  }
+}
 const TIME_OFFSET_KEY = 'exam_time_offset_tenths_v1';
-let timeOffsetTenths = 0;
+let timeOffsetTenths = Number.isInteger(offlineExportData?.timeOffsetTenths)
+  ? offlineExportData.timeOffsetTenths
+  : 0;
 try {
   const storedTimeOffset = localStorage.getItem(TIME_OFFSET_KEY);
   if (storedTimeOffset !== null) {
@@ -1808,6 +1854,20 @@ function normalizeReminderList(reminders) {
 }
 
 function getPlanMetadata() {
+  if (offlineExportMode) {
+    if (!offlineExportPlan) {
+      return {
+        name: DEFAULT_PLAN_NAME,
+        reminderDuration: DEFAULT_REMINDER_DURATION_SECONDS,
+        reminders: getDefaultReminders(),
+      };
+    }
+    return {
+      name: offlineExportPlan.name,
+      reminderDuration: offlineExportPlan.reminderDuration,
+      reminders: offlineExportPlan.reminders.map(reminder => ({ ...reminder })),
+    };
+  }
   try {
     const stored = JSON.parse(localStorage.getItem(PLAN_META_KEY));
     if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
@@ -1845,6 +1905,7 @@ function savePlanMetadata(metadata) {
 }
 
 function getExams() {
+  if (offlineExportMode) return offlineExportPlan?.exams || [];
   try {
     const stored = JSON.parse(localStorage.getItem(KEY));
     return Array.isArray(stored) ? stored : [];
@@ -1858,6 +1919,12 @@ function saveExams(list) {
 function resetExpiredPlanCache() {
   const startOfToday = new Date(getCalibratedNowMs());
   startOfToday.setHours(0, 0, 0, 0);
+  if (offlineExportMode) {
+    const hasExamTodayOrLater = offlineExportPlan?.exams.some(exam =>
+      new Date(exam.end).getTime() > startOfToday.getTime());
+    if (!hasExamTodayOrLater) offlineExportPlan = null;
+    return;
+  }
   const hasExamTodayOrLater = getExams().some(exam => {
     if (!exam || typeof exam !== 'object') return false;
     const endMs = new Date(exam.end).getTime();
@@ -1946,8 +2013,10 @@ const reminderTitle = document.getElementById('reminderTitle');
 const reminderMessage = document.getElementById('reminderMessage');
 const reminderQueue = [];
 const firedReminderKeys = new Set();
+const REMINDER_PREWARM_MS = 10000;
+let prewarmedReminderKey = null;
 const completionConfetti = document.getElementById('completionConfetti');
-let finalExamCelebration = null;
+let finalExamCelebration = offlineExportData?.finalExamCelebration || null;
 try {
   const storedCelebration = JSON.parse(localStorage.getItem(FINAL_EXAM_CELEBRATION_KEY));
   if (storedCelebration && typeof storedCelebration === 'object') {
@@ -1984,6 +2053,20 @@ function updateReminderProgressPath() {
 
 function updateReminderClock() {
   reminderBeijingTime.textContent = beijingTimeFormatter.format(new Date(getCalibratedNowMs()));
+}
+
+function prepareReminderAnimation(key) {
+  if (reminderIsActive || reminderQueue.length > 0 || prewarmedReminderKey === key) return;
+  if (prewarmedReminderKey !== null) {
+    reminderOverlay.classList.remove('active', 'prewarming');
+    prewarmedReminderKey = null;
+  }
+  if (!key) return;
+
+  prewarmedReminderKey = key;
+  updateReminderProgressPath();
+  reminderOverlay.classList.add('active', 'prewarming');
+  void reminderOverlay.offsetWidth;
 }
 
 let completionConfettiFrame = null;
@@ -2064,7 +2147,8 @@ function showNextReminder() {
   const reminder = reminderQueue.shift();
   const reminderDurationMs = getPlanMetadata().reminderDuration * 1000;
   reminderIsActive = true;
-  reminderOverlay.classList.remove('active', 'fading');
+  reminderOverlay.classList.remove('active', 'fading', 'prewarming');
+  prewarmedReminderKey = null;
   void reminderOverlay.offsetWidth;
   reminderOverlay.style.setProperty('--reminder-duration', `${reminderDurationMs}ms`);
   updateReminderProgressPath();
@@ -2100,8 +2184,13 @@ function checkDueReminders(now) {
   if (now <= previousCheck) return;
 
   const reminders = getPlanMetadata().reminders;
-  if (reminders.length === 0) return;
+  if (reminders.length === 0) {
+    prepareReminderAnimation(null);
+    return;
+  }
   const { exams, finalExam } = createExamSnapshot(now);
+  let upcomingReminderKey = null;
+  let upcomingReminderAt = Infinity;
   const finalEndReminderIndex = reminders.reduce((selectedIndex, reminder, index) => {
     if (reminder.event !== 'end' || reminder.relation === 'before') return selectedIndex;
     if (selectedIndex < 0) return index;
@@ -2119,6 +2208,13 @@ function checkDueReminders(now) {
       const offset = reminder.relation === 'before' ? -1 : reminder.relation === 'after' ? 1 : 0;
       const triggerAt = eventTime + offset * reminder.minutes * 60000;
       const key = `${exam.id}:${examIndex}:${reminderIndex}:${triggerAt}`;
+      if (!firedReminderKeys.has(key)
+        && triggerAt > now
+        && triggerAt - now <= REMINDER_PREWARM_MS
+        && triggerAt < upcomingReminderAt) {
+        upcomingReminderKey = key;
+        upcomingReminderAt = triggerAt;
+      }
       if (triggerAt <= previousCheck || triggerAt > now || firedReminderKeys.has(key)) return;
       firedReminderKeys.add(key);
 
@@ -2134,6 +2230,7 @@ function checkDueReminders(now) {
     });
   });
   showNextReminder();
+  prepareReminderAnimation(upcomingReminderKey);
 }
 
 window.addEventListener('resize', updateReminderProgressPath);
@@ -2259,12 +2356,16 @@ let previousExamPhases = new Map();
 let hasExamPhaseBaseline = false;
 function detectExamStarts(snapshot, now) {
   const currentExamPhases = new Map();
+  if (!hasExamPhaseBaseline
+    && snapshot.todayExams.some(exam => exam.endMs > now)) {
+    void requestExamFullscreen();
+  }
   snapshot.exams.forEach(exam => {
     const phase = getPhase(exam.startMs, exam.endMs, now);
     if (hasExamPhaseBaseline
       && phase === 'running'
       && previousExamPhases.get(exam.id) === 'waiting') {
-      void requestExamStartFullscreen();
+      void requestExamFullscreen();
     }
     currentExamPhases.set(exam.id, phase);
   });
@@ -2390,7 +2491,9 @@ function renderMain(snapshot, now) {
     mainName.hidden = false;
     mainName.textContent = '场次时间表';
     mainName.className = 'main-name schedule-title';
-    examScheduleDate.textContent = formatScheduleDate(snapshot.todayDate);
+    const examDayNumber = getExamDayNumber(snapshot.exams, snapshot.todayDate);
+    examScheduleDate.textContent =
+      `${formatScheduleDate(snapshot.todayDate)} 第${examDayNumber}个考试日`;
     examScheduleDate.hidden = false;
     status.hidden = true;
     examSchedule.hidden = false;
@@ -2398,7 +2501,7 @@ function renderMain(snapshot, now) {
       '<tbody>' + snapshot.todayExams
         .slice()
         .sort((a, b) => a.startMs - b.startMs)
-        .map(ex => `<tr><td>${escapeHtml(formatExamTime(ex.start))}-${escapeHtml(formatExamTime(ex.end))}</td><td>${escapeHtml(ex.name)}</td></tr>`)
+        .map(ex => `<tr><td>${escapeHtml(formatExamTime(ex.start))}-${escapeHtml(formatExamTime(ex.end))}</td><td>${escapeHtml(ex.name)}<span class="schedule-duration">（${Math.round((ex.endMs - ex.startMs) / 60000)}分钟）</span></td></tr>`)
         .join('') + '</tbody>';
     return;
   }
@@ -2408,7 +2511,9 @@ function renderMain(snapshot, now) {
     mainName.hidden = false;
     mainName.textContent = '场次时间表';
     mainName.className = 'main-name schedule-title';
-    examScheduleDate.textContent = formatScheduleDate(snapshot.tomorrowDate);
+    const examDayNumber = getExamDayNumber(snapshot.exams, snapshot.tomorrowDate);
+    examScheduleDate.textContent =
+      `${formatScheduleDate(snapshot.tomorrowDate)} 第${examDayNumber}个考试日`;
     examScheduleDate.hidden = false;
     status.hidden = true;
     examSchedule.hidden = false;
@@ -2416,7 +2521,7 @@ function renderMain(snapshot, now) {
       '<tbody>' + snapshot.tomorrowExams
         .slice()
         .sort((a, b) => a.startMs - b.startMs)
-        .map(ex => `<tr><td>${escapeHtml(formatExamTime(ex.start))}-${escapeHtml(formatExamTime(ex.end))}</td><td>${escapeHtml(ex.name)}</td></tr>`)
+        .map(ex => `<tr><td>${escapeHtml(formatExamTime(ex.start))}-${escapeHtml(formatExamTime(ex.end))}</td><td>${escapeHtml(ex.name)}<span class="schedule-duration">（${Math.round((ex.endMs - ex.startMs) / 60000)}分钟）</span></td></tr>`)
         .join('') + '</tbody>'; 
     return;
   }
@@ -2479,6 +2584,7 @@ document.addEventListener('visibilitychange', () => {
   const reminderDurationInput = document.getElementById('reminderDurationInput');
   const savePlanBtn = document.getElementById('savePlanBtn');
   const savePlanAsBtn = document.getElementById('savePlanAsBtn');
+  const saveOfflineHtmlBtn = document.getElementById('saveOfflineHtmlBtn');
   const importPlanBtn = document.getElementById('importPlanBtn');
   const cancelPlanBtn = document.getElementById('cancelPlanBtn');
   const importFileInput = document.getElementById('importPlanFileInput');
@@ -2850,6 +2956,183 @@ document.addEventListener('visibilitychange', () => {
     return true;
   }
 
+  async function inlineOfflineResources(exportDocument) {
+    const resourceCache = new Map();
+    const loadResource = url => {
+      if (!resourceCache.has(url)) {
+        resourceCache.set(url, fetch(url).then(async response => {
+          if (!response.ok) throw new Error(`下载离线资源失败（${response.status}）：${url}`);
+          return {
+            bytes: new Uint8Array(await response.arrayBuffer()),
+            contentType: response.headers.get('content-type')?.split(';')[0] || 'application/octet-stream',
+          };
+        }));
+      }
+      return resourceCache.get(url);
+    };
+    const toDataUrl = resource => {
+      let binary = '';
+      for (let offset = 0; offset < resource.bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...resource.bytes.subarray(offset, offset + 0x8000));
+      }
+      return `data:${resource.contentType};base64,${btoa(binary)}`;
+    };
+    const inlineCssUrls = async (css, baseUrl) => {
+      const matches = Array.from(css.matchAll(/url\(\s*(?:(["'])(.*?)\1|([^)]*?))\s*\)/gi));
+      for (const match of matches) {
+        const resourcePath = (match[2] || match[3] || '').trim();
+        if (!resourcePath || /^(data:|blob:|#)/i.test(resourcePath)) continue;
+        const resourceUrl = new URL(resourcePath, baseUrl).href;
+        css = css.replace(match[0], `url("${toDataUrl(await loadResource(resourceUrl))}")`);
+      }
+      return css;
+    };
+
+    const stylesheetLinks = Array.from(exportDocument.querySelectorAll('link[rel="stylesheet"]'));
+    for (const link of stylesheetLinks) {
+      const stylesheetUrl = new URL(link.getAttribute('href'), window.location.href).href;
+      const stylesheet = await loadResource(stylesheetUrl);
+      const style = exportDocument.ownerDocument.createElement('style');
+      style.textContent = await inlineCssUrls(
+        new TextDecoder().decode(stylesheet.bytes),
+        stylesheetUrl,
+      );
+      link.replaceWith(style);
+    }
+
+    for (const style of exportDocument.querySelectorAll('style')) {
+      style.textContent = style.textContent.replace(
+        /@font-face\s*{(?=[^}]*font-family\s*:\s*['"]?XiaolaiMono\b)[^}]*}/gi,
+        '',
+      );
+      style.textContent = await inlineCssUrls(style.textContent, window.location.href);
+    }
+
+    for (const script of Array.from(exportDocument.querySelectorAll('script[src]'))) {
+      const scriptUrl = new URL(script.getAttribute('src'), window.location.href).href;
+      const scriptAsset = await loadResource(scriptUrl);
+      const inlineScript = exportDocument.ownerDocument.createElement('script');
+      if (script.type) inlineScript.type = script.type;
+      inlineScript.textContent = new TextDecoder().decode(scriptAsset.bytes);
+      script.replaceWith(inlineScript);
+    }
+
+    const imageAssets = [
+      ...exportDocument.querySelectorAll('img[src]'),
+      ...exportDocument.querySelectorAll('link[rel~="icon"][href]'),
+    ];
+    for (const element of imageAssets) {
+      const attribute = element.tagName === 'IMG' ? 'src' : 'href';
+      const resourcePath = element.getAttribute(attribute);
+      if (/^(data:|blob:)/i.test(resourcePath)) continue;
+      const resourceUrl = new URL(resourcePath, window.location.href).href;
+      element.setAttribute(attribute, toDataUrl(await loadResource(resourceUrl)));
+    }
+  }
+
+  function createOfflineDocument(plan) {
+    const exportDocument = document.documentElement.cloneNode(true);
+    const body = exportDocument.querySelector('body');
+    body.classList.add('offline-export');
+    body.classList.remove('focus-mode', 'font-page-open');
+
+    const hiddenSelectors = [
+      '.plan-name-card',
+      '.plan-reminder-card',
+      '#savePlanAsBtn',
+      '#saveOfflineHtmlBtn',
+      '#importPlanBtn',
+      '#savePlanBtn',
+      '#customSubjectDialog',
+    ];
+    hiddenSelectors.forEach(selector => {
+      const element = exportDocument.querySelector(selector);
+      if (!element) return;
+      element.setAttribute('hidden', '');
+      element.style.setProperty('display', 'none', 'important');
+    });
+    exportDocument.querySelector('#examListTitle')?.closest('section')?.setAttribute('hidden', '');
+    const closeButton = exportDocument.querySelector('#cancelPlanBtn');
+    if (closeButton) closeButton.textContent = '关闭';
+    const settingsButton = exportDocument.querySelector('#openPlanBtn');
+    if (settingsButton) settingsButton.setAttribute('title', '时间偏移设置');
+
+    const planOverlay = exportDocument.querySelector('#planPageOverlay');
+    planOverlay?.classList.remove('active', 'content-in');
+    planOverlay?.setAttribute('aria-hidden', 'true');
+    ['#focusOverlay', '#focusPip', '#focusCloseBtn', '#focusHint'].forEach(selector => {
+      const element = exportDocument.querySelector(selector);
+      element?.classList.remove('active');
+      if (element) element.setAttribute('aria-hidden', 'true');
+    });
+    const reminderOverlay = exportDocument.querySelector('#reminderOverlay');
+    reminderOverlay?.classList.remove('active', 'fading', 'prewarming');
+    reminderOverlay?.setAttribute('aria-hidden', 'true');
+    const morphLayer = exportDocument.querySelector('#morphLayer');
+    morphLayer?.removeAttribute('class');
+    morphLayer?.removeAttribute('style');
+    exportDocument.querySelector('.plan-page-content')?.removeAttribute('style');
+
+    const offlineData = {
+      version: 2,
+      ...plan,
+      timeOffsetTenths,
+      finalExamCelebration: offlineExportData?.finalExamCelebration || finalExamCelebration,
+    };
+    const dataElement = document.createElement('script');
+    dataElement.id = 'offlinePlanData';
+    dataElement.type = 'application/json';
+    dataElement.textContent = JSON.stringify(offlineData).replace(/</g, '\\u003c');
+    exportDocument.querySelector('head').appendChild(dataElement);
+    const offlineStyle = document.createElement('style');
+    offlineStyle.textContent = `
+      body.offline-export .plan-name-card,
+      body.offline-export #examListTitle,
+      body.offline-export .plan-reminder-card,
+      body.offline-export #savePlanAsBtn,
+      body.offline-export #saveOfflineHtmlBtn,
+      body.offline-export #importPlanBtn,
+      body.offline-export #savePlanBtn,
+      body.offline-export #customSubjectDialog {
+        display: none !important;
+      }
+    `;
+    exportDocument.querySelector('head').appendChild(offlineStyle);
+
+    return exportDocument;
+  }
+
+  async function exportOfflineHtml() {
+    const plan = getPlanForSave();
+    const exportDocument = createOfflineDocument(plan);
+    await inlineOfflineResources(exportDocument);
+
+    const filename = plan.name.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_').replace(/[. ]+$/g, '') || DEFAULT_PLAN_NAME;
+    const blob = new Blob(['<!DOCTYPE html>\n', exportDocument.outerHTML], {
+      type: 'text/html;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    try {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename + ' - 离线版.html';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    savePlanMetadata({
+      name: plan.name,
+      reminders: plan.reminders,
+      reminderDuration: plan.reminderDuration,
+    });
+    planNameInput.value = plan.name;
+    editSnapshot = null;
+    return true;
+  }
+
   openBtn.addEventListener('click', () => {
     if (beginEditing()) void openAnim();
   });
@@ -2869,6 +3152,17 @@ document.addEventListener('visibilitychange', () => {
       if (await exportPlan()) returnToHome();
     } catch (error) {
       showPlanError(error);
+    }
+  });
+
+  saveOfflineHtmlBtn.addEventListener('click', async () => {
+    saveOfflineHtmlBtn.disabled = true;
+    try {
+      if (await exportOfflineHtml()) returnToHome();
+    } catch (error) {
+      showPlanError(error);
+    } finally {
+      saveOfflineHtmlBtn.disabled = false;
     }
   });
 
@@ -3404,6 +3698,14 @@ function formatScheduleDate(value) {
   if (Number.isNaN(date.getTime())) return '';
   const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
   return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${weekdays[date.getDay()]}`;
+}
+
+function getExamDayNumber(exams, date) {
+  const examDates = [...new Set([
+    ...exams.map(exam => localDateString(new Date(exam.startMs))),
+    date,
+  ])].sort();
+  return examDates.indexOf(date) + 1;
 }
 
 function renderDaySubjectCards(day) {
