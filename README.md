@@ -5,4 +5,4 @@
 
 [网址1](https://exam.tsinghe.xyz)
 <br>
-[网址byZHY](https://exam.tsinghe.xyz/decoration)
+[网址byZHY](https://chron.atbrea.de)
