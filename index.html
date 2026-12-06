@@ -54,8 +54,8 @@ body.font-page-open { overflow: hidden; }
   height: 64px;
   align-items: center;
   background: rgba(255, 255, 255, 0.5);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  /*backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);*/
   color: #036C6D;
 }
 .app-top-bar mdui-top-app-bar-title {
@@ -908,7 +908,7 @@ body.font-page-open { overflow: hidden; }
     opacity: 0;
     clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
     transform: translateX(-8%) skewX(-10deg) scaleX(.92);
-    filter: brightness(1.5) saturate(.8) blur(2px);
+    filter: brightness(1.5) saturate(.8) blur(0);
   }
   20% { opacity: 1; }
   52% {
@@ -941,7 +941,7 @@ body.font-page-open { overflow: hidden; }
     opacity: 0;
     clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
     transform: translateX(10%) skewX(12deg) scaleX(.88);
-    filter: brightness(1.5) blur(2px);
+    filter: brightness(1.5) blur(0);
   }
 }
 @keyframes reminder-light-sweep {
@@ -1020,14 +1020,14 @@ body.font-page-open { overflow: hidden; }
   }
 }
 @keyframes reminder-content-exit {
-  to { transform: translateX(5vw) skewX(3deg) scale(.96); filter: blur(4px); opacity: 0; }
+  to { transform: translateX(5vw) skewX(3deg) scale(.96); filter: blur(0); opacity: 0; }
 }
 @keyframes reminder-title-enter {
   0% {
     opacity: 0;
     clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
     transform: translateX(-8vw) skewX(-12deg) scale(.9);
-    filter: blur(10px);
+    filter: blur(0);
   }
   66% {
     opacity: 1;
@@ -1046,7 +1046,7 @@ body.font-page-open { overflow: hidden; }
     opacity: 0;
     clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
     transform: translateX(-6vw) skewX(-10deg);
-    filter: blur(6px);
+    filter: blur(0);
   }
   70% {
     opacity: 1;
@@ -1065,7 +1065,7 @@ body.font-page-open { overflow: hidden; }
     opacity: 0;
     clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
     transform: translateX(7vw) skewX(10deg);
-    filter: blur(7px);
+    filter: blur(0);
   }
   68% {
     opacity: 1;
